@@ -1,0 +1,291 @@
+{
+  "CURRENT": {
+    "count": 1,
+    "data": [
+      {
+        "city_name": "Glasgow",
+        "country_code": "GB",
+        "lat": 55.86,
+        "lon": -4.25,
+        "timezone": "Europe/London",
+        "ob_time": "2026-12-14 03:30",
+        "ts": 1797219000,
+        "temp": 10.4,
+        "app_temp": 7.5,
+        "pod": "n",
+        "weather": {
+          "code": 3,
+          "description": "Overcast"
+        },
+        "clouds": 100,
+        "precip": 0,
+        "snow": 0,
+        "wind_spd": 5.1,
+        "wind_dir": 220,
+        "wind_cdir": "SW",
+        "vis": 14.34,
+        "uv": 0,
+        "sunrise": "08:40",
+        "sunset": "15:42"
+      }
+    ]
+  },
+  "DAILY": {
+    "city_name": "Glasgow",
+    "country_code": "GB",
+    "lat": 55.86,
+    "lon": -4.25,
+    "timezone": "Europe/London",
+    "data": [
+      {
+        "datetime": "2026-12-14",
+        "valid_date": "2026-12-14",
+        "high_temp": 12.3,
+        "low_temp": 9.5,
+        "max_temp": 12.3,
+        "min_temp": 9.5,
+        "temp": 11.2,
+        "weather": {
+          "code": 53,
+          "description": "Moderate drizzle"
+        },
+        "uv": 0
+      },
+      {
+        "datetime": "2026-12-15",
+        "valid_date": "2026-12-15",
+        "high_temp": 10.9,
+        "low_temp": 7.4,
+        "max_temp": 10.9,
+        "min_temp": 7.4,
+        "temp": 9.6,
+        "weather": {
+          "code": 61,
+          "description": "Slight rain"
+        },
+        "uv": 0.15
+      },
+      {
+        "datetime": "2026-12-16",
+        "valid_date": "2026-12-16",
+        "high_temp": 7.2,
+        "low_temp": 5.3,
+        "max_temp": 7.2,
+        "min_temp": 5.3,
+        "temp": 6.2,
+        "weather": {
+          "code": 53,
+          "description": "Moderate drizzle"
+        },
+        "uv": 0.7
+      },
+      {
+        "datetime": "2026-12-17",
+        "valid_date": "2026-12-17",
+        "high_temp": 8.9,
+        "low_temp": 5.6,
+        "max_temp": 8.9,
+        "min_temp": 5.6,
+        "temp": 7,
+        "weather": {
+          "code": 51,
+          "description": "Light drizzle"
+        },
+        "uv": 0.6
+      },
+      {
+        "datetime": "2026-12-18",
+        "valid_date": "2026-12-18",
+        "high_temp": 8.9,
+        "low_temp": 5.3,
+        "max_temp": 8.9,
+        "min_temp": 5.3,
+        "temp": 7,
+        "weather": {
+          "code": 61,
+          "description": "Slight rain"
+        },
+        "uv": 0.05
+      },
+      {
+        "datetime": "2026-12-19",
+        "valid_date": "2026-12-19",
+        "high_temp": 5.6,
+        "low_temp": 2.6,
+        "max_temp": 5.6,
+        "min_temp": 2.6,
+        "temp": 4.5,
+        "weather": {
+          "code": 51,
+          "description": "Light drizzle"
+        },
+        "uv": 0.2
+      },
+      {
+        "datetime": "2026-12-20",
+        "valid_date": "2026-12-20",
+        "high_temp": 7.1,
+        "low_temp": 4.6,
+        "max_temp": 7.1,
+        "min_temp": 4.6,
+        "temp": 5.8,
+        "weather": {
+          "code": 53,
+          "description": "Moderate drizzle"
+        },
+        "uv": 0.7
+      },
+      {
+        "datetime": "2026-12-21",
+        "valid_date": "2026-12-21",
+        "high_temp": 5.8,
+        "low_temp": 1.7,
+        "max_temp": 5.8,
+        "min_temp": 1.7,
+        "temp": 4,
+        "weather": {
+          "code": 53,
+          "description": "Moderate drizzle"
+        },
+        "uv": 0.5
+      },
+      {
+        "datetime": "2026-12-22",
+        "valid_date": "2026-12-22",
+        "high_temp": 5.9,
+        "low_temp": 0.2,
+        "max_temp": 5.9,
+        "min_temp": 0.2,
+        "temp": 3.2,
+        "weather": {
+          "code": 51,
+          "description": "Light drizzle"
+        },
+        "uv": 0.15
+      },
+      {
+        "datetime": "2026-12-23",
+        "valid_date": "2026-12-23",
+        "high_temp": 4.1,
+        "low_temp": -0.5,
+        "max_temp": 4.1,
+        "min_temp": -0.5,
+        "temp": 1.8,
+        "weather": {
+          "code": 51,
+          "description": "Light drizzle"
+        },
+        "uv": 0.55
+      },
+      {
+        "datetime": "2026-12-24",
+        "valid_date": "2026-12-24",
+        "high_temp": 4,
+        "low_temp": 0.9,
+        "max_temp": 4,
+        "min_temp": 0.9,
+        "temp": 2.1,
+        "weather": {
+          "code": 51,
+          "description": "Light drizzle"
+        },
+        "uv": 0.45
+      },
+      {
+        "datetime": "2026-12-25",
+        "valid_date": "2026-12-25",
+        "high_temp": 6.7,
+        "low_temp": 0.4,
+        "max_temp": 6.7,
+        "min_temp": 0.4,
+        "temp": 3.8,
+        "weather": {
+          "code": 53,
+          "description": "Moderate drizzle"
+        },
+        "uv": 0.65
+      },
+      {
+        "datetime": "2026-12-26",
+        "valid_date": "2026-12-26",
+        "high_temp": 6.7,
+        "low_temp": 1.9,
+        "max_temp": 6.7,
+        "min_temp": 1.9,
+        "temp": 5.1,
+        "weather": {
+          "code": 55,
+          "description": "Dense drizzle"
+        },
+        "uv": 0.65
+      },
+      {
+        "datetime": "2026-12-27",
+        "valid_date": "2026-12-27",
+        "high_temp": 4.4,
+        "low_temp": -0.6,
+        "max_temp": 4.4,
+        "min_temp": -0.6,
+        "temp": 1.7,
+        "weather": {
+          "code": 51,
+          "description": "Light drizzle"
+        },
+        "uv": 0.4
+      }
+    ]
+  },
+  "AQ": {
+    "count": 1,
+    "data": [
+      {
+        "city_name": "Glasgow",
+        "country_code": "GB",
+        "lat": 55.86,
+        "lon": -4.25,
+        "ob_time": "2026-12-14 03:00",
+        "aqi": 33,
+        "aqi_category": "Good",
+        "us_aqi": 33,
+        "european_aqi": 24,
+        "pm10": 3.2,
+        "pm25": 1.3
+      }
+    ]
+  },
+  "META": {
+    "version": "2",
+    "fetched_at": "2026-12-14T03:32:00.000Z",
+    "cache": "MISS",
+    "location": {
+      "lat": 55.86,
+      "lon": -4.25,
+      "source": "query"
+    },
+    "providers": {
+      "forecast": {
+        "name": "Open-Meteo Forecast API",
+        "url": "https://open-meteo.com/",
+        "status": "ok",
+        "licence": "CC BY 4.0"
+      },
+      "place": {
+        "name": "OpenStreetMap Nominatim",
+        "url": "https://nominatim.openstreetmap.org/",
+        "status": "ok",
+        "licence": "ODbL 1.0"
+      },
+      "air_quality": {
+        "name": "Open-Meteo Air Quality API",
+        "url": "https://open-meteo.com/en/docs/air-quality-api",
+        "status": "ok",
+        "licence": "CC BY 4.0"
+      }
+    },
+    "attribution": [
+      "Weather data by Open-Meteo.com (CC BY 4.0)",
+      "Place names © OpenStreetMap contributors (ODbL)"
+    ],
+    "fixture": "DUMMY"
+  }
+}
