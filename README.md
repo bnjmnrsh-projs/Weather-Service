@@ -36,7 +36,7 @@ npm run worker:dev  # the Worker on http://localhost:8787 (origin safelist off)
 npm run server      # the site on https://localhost:3000, rebuilt on change
 ```
 
-When the site is served from `localhost`, it talks to the local Worker on port 8787; everywhere else it uses the deployed Worker at `https://weatherserv.bnjmnrsh.workers.dev/`.
+When the site is served from `localhost`, it talks to the local Worker on port 8787; everywhere else it uses the deployed Worker at `https://weather.bnjmnrsh.com/`.
 
 Useful URL parameters: `?lat=55.86&lon=-4.25` to choose a location, `?DEBUG` for console logging, and `?DEV=DUMMY` (or `5XX_PARTIAL`, `5XX_FULL`, `RATE_LIMITED`, `NULL_ISLAND`) for canned Worker responses. Seed those locally first with `npm --prefix middlemanAPI run kv:seed:local`.
 

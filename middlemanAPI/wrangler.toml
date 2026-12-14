@@ -3,7 +3,12 @@ name = "weatherserv"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 account_id = "f60bbee010ecca0652fb3fa11fb8e268"
+# Keeps the *.workers.dev address working alongside the custom domain, so pages
+# cached before the switch still load.
 workers_dev = true
+# Cloudflare creates the DNS record and certificate on deploy. The domain's DNS
+# must be managed in the same Cloudflare account as the Worker.
+routes = [{ pattern = "weather.bnjmnrsh.com", custom_domain = true }]
 
 [vars]
 # Comma separated origin safelist. Requests from any other origin get a 403.
