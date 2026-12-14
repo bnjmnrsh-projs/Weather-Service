@@ -43,7 +43,7 @@ const weatherApp = function (_oSettings = {}) {
     api_retries: 3,
     weatherApi: bLocalhost
       ? 'http://localhost:8787/?'
-      : 'https://weatherserv.bnjmnrsh.workers.dev/?',
+      : 'https://weather.bnjmnrsh.com/?',
     fBuildBaseWeatherApiQuery() {
       return this.devFlags
         ? `${this.weatherApi}DEV=${this.devFlags}`
