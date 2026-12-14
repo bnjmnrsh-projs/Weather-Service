@@ -10,7 +10,7 @@ flowchart LR
   W --> F["Open-Meteo Forecast API"]
   W --> G["OSM Nominatim reverse geocoding"]
   W --> A["Open-Meteo Air Quality API"]
-  W -. "no lat/lon" .-> C["request.cf"]
+  W -. "no lat/lon, or geocoder down" .-> C["request.cf"]
   W -- "CURRENT, DAILY, AQ, META" --> App
 ```
 
@@ -163,7 +163,7 @@ The fields follow the [Weatherbit.io](https://www.weatherbit.io/) names the fron
 | `uv`                            | `uv_index`                               |                                                                                    |
 | `ob_time`, `ts`                 | `current.time` and `utc_offset_seconds`  | UTC `YYYY-MM-DD HH:MM`, and a Unix timestamp                                       |
 | `sunrise`, `sunset`             | today's `daily.sunrise`, `daily.sunset`  | UTC `HH:MM`                                                                        |
-| `city_name`, `country_code`     | Nominatim `address`, or `request.cf`     | `null` if the lookup failed                                                        |
+| `city_name`, `country_code`     | Nominatim `address`, or `request.cf`     | `request.cf` if Nominatim fails and it's within 50 km; otherwise `null`            |
 | `DAILY.data[].datetime`         | `daily.time`                             | the forecast location's local date                                                 |
 | `high_temp`, `low_temp`, `temp` | `temperature_2m_max`, `_min`, `_mean`    | days with no data at the end of the forecast are dropped                           |
 
@@ -206,6 +206,8 @@ The public Nominatim server is run by the OpenStreetMap Foundation on donated ha
 - sends `USER_AGENT`, asks for city-level results (`zoom=10`), and caches answers by rounded coordinates;
 - skips the lookup rather than call Nominatim more than once a second (per Worker isolate);
 - reads the endpoint from `NOMINATIM_URL`, so it can be switched or turned off from the Cloudflare dashboard without touching the front end.
+
+If Nominatim fails, is skipped or is turned off, the Worker falls back to the city and country in `request.cf`, but only when Cloudflare's location is within 50 km of the browser's coordinates. `request.cf` describes the visitor's IP address, not where they are, so on a VPN or a mobile network that routes through another city it would name the wrong town; in that case the UI shows the coordinates instead. A fallback answer is reported in `META.providers.place.fallback_for` and cached for only 60 seconds, so Nominatim gets another go soon.
 
 It's fine for a portfolio app with modest traffic. If yours gets busy, use a commercial provider or run your own Nominatim. Note that [BigDataCloud's free reverse geocoding endpoint](https://www.bigdatacloud.com/free-api/free-reverse-geocode-to-city-api) is not an option here, as its terms only allow it to be called client-side.
 

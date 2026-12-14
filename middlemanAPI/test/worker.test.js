@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 
 import worker from '../src/index.js'
-import { fResolveLocation } from '../src/location.js'
+import { fCfPlaceNear, fDistanceKm, fResolveLocation } from '../src/location.js'
 import { fResetPlaceState } from '../src/providers.js'
 
 const fFixtureText = (sName) =>
@@ -240,6 +240,95 @@ describe('combined response', () => {
     )
   })
 
+  it('geocoder down: names the place from request.cf when it is nearby', async () => {
+    fMockProviders({
+      ...oHealthy,
+      'nominatim.openstreetmap.org': () =>
+        fJson('{"error":"Service Unavailable"}', 503)
+    })
+    const oResp = await fCall(
+      fRequest('?lat=55.86&lon=-4.25', {
+        cf: {
+          latitude: '55.84',
+          longitude: '-4.43',
+          city: 'Paisley',
+          country: 'GB'
+        }
+      })
+    )
+    // A fallback is a partial answer: cached briefly, Nominatim retried soon
+    assert.equal(oResp.headers.get('Cache-Control'), 'public, max-age=60')
+    const oBody = await oResp.json()
+    assert.equal(oBody.CURRENT.data[0].city_name, 'Paisley')
+    assert.equal(oBody.CURRENT.data[0].country_code, 'GB')
+    assert.equal(oBody.META.location.source, 'query')
+    const oPlace = oBody.META.providers.place
+    assert.equal(oPlace.name, 'Cloudflare request.cf')
+    assert.equal(oPlace.status, 'ok')
+    assert.equal(oPlace.fallback_for.name, 'OpenStreetMap Nominatim')
+    assert.equal(oPlace.fallback_for.status, 'failed')
+    assert.match(oPlace.fallback_for.error, /HTTP 503/)
+    assert.equal(oPlace.fallback_for.distance_km, 11)
+  })
+
+  it('geocoder skipped: also falls back to request.cf', async () => {
+    fMockProviders(oHealthy)
+    const oCf = {
+      latitude: '51.51',
+      longitude: '-0.13',
+      city: 'London',
+      country: 'GB'
+    }
+    await fCall(fRequest('?lat=55.86&lon=-4.25'))
+    const oBody = await (
+      await fCall(fRequest('?lat=51.5&lon=-0.12', { cf: oCf }))
+    ).json()
+    assert.equal(oBody.CURRENT.data[0].city_name, 'London')
+    assert.equal(oBody.META.providers.place.fallback_for.status, 'skipped')
+  })
+
+  it('geocoder down: ignores request.cf when it is far from the coordinates', async () => {
+    fMockProviders({
+      ...oHealthy,
+      'nominatim.openstreetmap.org': () =>
+        fJson('{"error":"Service Unavailable"}', 503)
+    })
+    const oBody = await (
+      await fCall(
+        fRequest('?lat=55.86&lon=-4.25', {
+          // e.g. a VPN exit in London
+          cf: {
+            latitude: '51.51',
+            longitude: '-0.13',
+            city: 'London',
+            country: 'GB'
+          }
+        })
+      )
+    ).json()
+    assert.equal(oBody.CURRENT.data[0].city_name, null)
+    assert.equal(oBody.META.providers.place.name, 'OpenStreetMap Nominatim')
+    assert.equal(oBody.META.providers.place.status, 'failed')
+  })
+
+  it('geocoder healthy: request.cf is not used even when present', async () => {
+    fMockProviders(oHealthy)
+    const oBody = await (
+      await fCall(
+        fRequest('?lat=55.86&lon=-4.25', {
+          cf: {
+            latitude: '55.84',
+            longitude: '-4.43',
+            city: 'Paisley',
+            country: 'GB'
+          }
+        })
+      )
+    ).json()
+    assert.equal(oBody.CURRENT.data[0].city_name, 'Glasgow')
+    assert.equal(oBody.META.providers.place.fallback_for, undefined)
+  })
+
   it('400s on bad or half-supplied coordinates', async () => {
     for (const sQuery of ['?lat=55.86', '?lat=abc&lon=1', '?lat=91&lon=0']) {
       const oResp = await fCall(fRequest(sQuery))
@@ -260,6 +349,59 @@ describe('combined response', () => {
       })
     )
     assert.equal(oResp.status, 405)
+  })
+})
+
+describe('fCfPlaceNear', () => {
+  const oGlasgow = { lat: 55.86, lon: -4.25 }
+
+  it('measures distance in kilometres', () => {
+    // Glasgow to Edinburgh is ~67 km
+    assert.equal(Math.round(fDistanceKm(55.86, -4.25, 55.95, -3.19)), 67)
+    assert.equal(fDistanceKm(0, 0, 0, 0), 0)
+  })
+
+  it('returns the place when request.cf is within range', () => {
+    assert.deepEqual(
+      fCfPlaceNear(oGlasgow, {
+        latitude: '55.86',
+        longitude: '-4.25',
+        city: 'Glasgow',
+        country: 'GB'
+      }),
+      { city_name: 'Glasgow', country_code: 'GB', distance_km: 0 }
+    )
+  })
+
+  it('keeps a country on its own when there is no city', () => {
+    assert.deepEqual(
+      fCfPlaceNear(oGlasgow, {
+        latitude: '55.9',
+        longitude: '-4.3',
+        country: 'GB'
+      }),
+      { city_name: null, country_code: 'GB', distance_km: 5 }
+    )
+  })
+
+  it('returns null when out of range, unnamed or without coordinates', () => {
+    const oEdinburgh = {
+      latitude: '55.95',
+      longitude: '-3.19',
+      city: 'Edinburgh',
+      country: 'GB'
+    }
+    assert.equal(fCfPlaceNear(oGlasgow, oEdinburgh), null)
+    assert.equal(fCfPlaceNear(oGlasgow, oEdinburgh, 100).city_name, 'Edinburgh')
+    assert.equal(
+      fCfPlaceNear(oGlasgow, { latitude: '55.86', longitude: '-4.25' }),
+      null
+    )
+    assert.equal(
+      fCfPlaceNear(oGlasgow, { city: 'Glasgow', country: 'GB' }),
+      null
+    )
+    assert.equal(fCfPlaceNear(oGlasgow, undefined), null)
   })
 })
 

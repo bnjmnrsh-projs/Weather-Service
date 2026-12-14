@@ -1,4 +1,4 @@
-import { fResolveLocation } from './location.js'
+import { fCfPlaceNear, fResolveLocation } from './location.js'
 import { fBuildCombined, fOverallStatus } from './normalise.js'
 import {
   SkippedError,
@@ -80,8 +80,11 @@ const fAllowedOrigins = function (oEnv) {
  * Run the providers in parallel. Promise.allSettled means one failing
  * provider only degrades its own part of the response.
  *
+ * If the browser sent coordinates and Nominatim fails or is skipped, the
+ * place falls back to request.cf when that's close enough to trust.
+ *
  * @param {object} oLocation
- * @param {object} oDeps { oEnv, oCache, oCtx, sCacheOrigin }
+ * @param {object} oDeps { oEnv, oCache, oCtx, sCacheOrigin, oCf }
  * @returns {Promise<object>} { forecast, place, air_quality }
  */
 export const fGatherProviders = async function (oLocation, oDeps) {
@@ -131,6 +134,25 @@ export const fGatherProviders = async function (oLocation, oDeps) {
       console.warn(`${sKey}: ${oResults[sKey].status}: ${oResults[sKey].error}`)
     }
   })
+
+  if (oResults.place.status !== 'ok' && oLocation.source === 'query') {
+    const oCfPlace = fCfPlaceNear(oLocation, oDeps.oCf)
+    if (oCfPlace) {
+      const { distance_km: nKm, ...oValue } = oCfPlace
+      oResults.place = {
+        provider: oProviders.cloudflare,
+        status: 'ok',
+        value: oValue,
+        ms: 0,
+        fallback: {
+          name: oResults.place.provider.name,
+          status: oResults.place.status,
+          error: oResults.place.error,
+          distance_km: nKm
+        }
+      }
+    }
+  }
   return oResults
 }
 
@@ -207,7 +229,8 @@ export const fHandleRequest = async function (oRequest, oEnv = {}, oCtx) {
     oEnv,
     oCache,
     oCtx,
-    sCacheOrigin: oUrl.origin
+    sCacheOrigin: oUrl.origin,
+    oCf: oRequest.cf
   })
   const oCombined = fBuildCombined({ oLocation, oResults, sVersion })
   const sStatus = fOverallStatus(oResults)

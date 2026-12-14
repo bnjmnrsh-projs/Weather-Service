@@ -307,6 +307,7 @@ const fMetaProvider = function (oResult) {
   if (oResult.provider.licence) oEntry.licence = oResult.provider.licence
   if (typeof oResult.ms === 'number') oEntry.ms = oResult.ms
   if (oResult.error) oEntry.error = oResult.error
+  if (oResult.fallback) oEntry.fallback_for = oResult.fallback
   return oEntry
 }
 
@@ -393,6 +394,8 @@ export const fBuildCombined = function ({
 /**
  * Did the forecast (the part the UI cannot do without) succeed, and did
  * everything else? Deliberately skipped providers do not count as failures.
+ * A fallback answer counts as partial, so it's cached briefly and the
+ * primary provider gets another go soon.
  *
  * @param {object} oResults
  * @returns {string} 'ok' | 'partial' | 'failed'
@@ -400,7 +403,7 @@ export const fBuildCombined = function ({
 export const fOverallStatus = function (oResults) {
   if (oResults.forecast?.status !== 'ok') return 'failed'
   const bAllOk = Object.values(oResults).every(function (oResult) {
-    return oResult?.status !== 'failed'
+    return oResult?.status !== 'failed' && !oResult?.fallback
   })
   return bAllOk ? 'ok' : 'partial'
 }
