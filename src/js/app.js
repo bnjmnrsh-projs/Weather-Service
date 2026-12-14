@@ -1,6 +1,5 @@
 import * as Queries from './_queries'
 import { fBuildAppSettingsObj } from './_buildAppSettingsObj'
-import { fGetLocWeatherObj } from './_LocWeather'
 import { fRenderFullUI } from './_buildUI'
 import { fRenderErrors } from './components/_errors'
 import { ThemeToggle } from './_ThemeToggle'
@@ -14,14 +13,14 @@ import { ThemeToggle } from './_ThemeToggle'
  */
 
 const weatherApp = function (_oSettings = {}) {
-  // We have JS so remove the flag from the css class from the document element
-  document.documentElement.classList.remove('no-js')
+  // We have JS so remove the flag from the css class on the document element
+  document.documentElement.classList.remove('js-disabled')
 
   /**
    * Default params
    *
-   * fBuildBaseWeatherApiQuery() returns the base url with def flags only.
-   * Location information is assembeled in Queries.fAssembleWeatherQuery()
+   * fBuildBaseWeatherApiQuery() returns the base url with dev flags only.
+   * Location information is assembled in Queries.fAssembleWeatherQuery()
    */
   const _oDefaults = {
     target: '#app',
@@ -32,14 +31,14 @@ const weatherApp = function (_oSettings = {}) {
       longitude: '',
       latitude: ''
     },
-    stale: 20 * 60000, // minutes to milliseconds, localSorage stale value
-    key: 'WEATHERLOC', // localSorage for localSorage
+    stale: 20 * 60000, // minutes to milliseconds, localStorage stale value
+    key: 'WEATHERLOC', // localStorage key
     api_retries: 3,
     locApi: 'https://ipapi.co/json/',
     weatherApi: 'https://weatherserv.bnjmnrsh.workers.dev/?',
     fBuildBaseWeatherApiQuery() {
       return this.devFlags
-        ? `${this.weatherApi}&DEV=${this.devFlags}`
+        ? `${this.weatherApi}DEV=${this.devFlags}`
         : `${this.weatherApi}`
     }
   }
@@ -55,13 +54,14 @@ const weatherApp = function (_oSettings = {}) {
    */
   const fInit = async function () {
     try {
-      if (!_oSettings.loc) {
-        _oSettings.loc = await Queries.fGetLocation(
-          _oSettings.locApi,
-          _oSettings
-        )
-      }
-      const loc = await Queries.fGetLocation(_oSettings.locApi, _oSettings)
+      const hasPresetLoc =
+        _oSettings.loc &&
+        _oSettings.loc.latitude !== '' &&
+        _oSettings.loc.longitude !== ''
+      const loc = hasPresetLoc
+        ? _oSettings.loc
+        : await Queries.fGetLocation(_oSettings.locApi, _oSettings)
+      _oSettings.loc = loc
       const _oWeather = await Queries.fGetWeather(
         loc,
         _oSettings.fBuildBaseWeatherApiQuery(),

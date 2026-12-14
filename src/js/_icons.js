@@ -19,10 +19,12 @@ export const oWeather = {
   521: ['wi-day-showers', 'wi-night-alt-showers'],
   522: ['wi-day-rain', 'wi-night-alt-rain'],
   600: ['wi-day-snow', 'wi-night-alt-snow'],
+  601: ['wi-day-snow', 'wi-night-alt-snow'],
   602: ['wi-day-snow', 'wi-night-alt-snow'],
   610: ['wi-day-snow-thunderstorm', 'wi-night-alt-snow-thunderstorm'],
   611: ['wi-day-snow-wind', 'wi-night-alt-snow-wind'],
   612: ['wi-day-snow-wind', 'wi-night-alt-snow-wind'],
+  621: ['wi-day-snow', 'wi-night-alt-snow'],
   622: ['wi-day-snow-thunderstorm', 'wi-night-alt-snow-thunderstorm'],
   623: ['wi-day-snow', 'wi-night-alt-snow'],
   700: ['wi-day-fog', 'wi-night-fog'],
@@ -61,18 +63,19 @@ export const fGetWeatherIcon = function (oData, iHour) {
   let iCode, sPod
   if (!iHour && Object.prototype.hasOwnProperty.call(oData, 'pod')) {
     // Current weather object
-    sPod = fClean(oData.sPod) === 'd' ? 0 : 1
-    iCode = parseInt(fClean(oData.weather.code))
+    sPod = fClean(oData.pod) === 'd' ? 0 : 1
+    iCode = parseInt(fClean(oData.weather.code), 10)
   } else if ('hour' in oData) {
-    // Forcast weather object (hourly)
-    sPod = fClean(oData[iHour].sPod) === 'd' ? 0 : 1
-    iCode = parseInt(fClean(oData[iHour].weather.code))
+    // Forecast weather object (hourly)
+    sPod = fClean(oData[iHour].pod) === 'd' ? 0 : 1
+    iCode = parseInt(fClean(oData[iHour].weather.code), 10)
   } else {
-    // Forcast weather object (days)
-    sPod = 1
-    iCode = parseInt(fClean(oData.weather.code))
+    // Forecast weather object (days)
+    sPod = 0
+    iCode = parseInt(fClean(oData.weather.code), 10)
   }
-  return oWeather[iCode][sPod]
+  const aIconPair = oWeather[iCode] || ['wi-na', 'wi-na']
+  return aIconPair[sPod]
 }
 
 /**
@@ -90,9 +93,9 @@ export const fGetCloudCoverIcon = function (iCoverage, sPod = 'd') {
 
   const icons = oCloudCover
 
-  iCoverage = parseInt(iCoverage)
+  iCoverage = Math.min(100, Math.max(0, parseInt(iCoverage, 10)))
 
-  let aIconData = ''
+  let aIconData = [icons[0][sPod], 0]
 
   switch (iCoverage) {
     case iCoverage >= 0 && iCoverage < 16 ? iCoverage : null:
@@ -114,7 +117,8 @@ export const fGetCloudCoverIcon = function (iCoverage, sPod = 'd') {
       aIconData = [icons[5][sPod], 5]
       break
   }
-  aIconData.push(document.querySelector(`#svgs .svg-${aIconData[0]}`).outerHTML)
+  const nIcon = document.querySelector(`#svgs .svg-${aIconData[0]}`)
+  aIconData.push(nIcon ? nIcon.outerHTML : '')
 
   return aIconData
 }
@@ -126,7 +130,7 @@ export const fGetCloudCoverIcon = function (iCoverage, sPod = 'd') {
  * @param {object} props
  * @returns {string}
  *
- * The props object may contain a top level `style` propery for inline css string
+ * The props object may contain a top level `style` property for inline css string
  * and or a `data` object which will be mapped to data-* attributes on the element.
  *
  *  `<span class="inline-icon">
@@ -142,7 +146,8 @@ export const fSetStringElAttrs = function (sEl, props = {}) {
   if ('content' in document.createElement('template')) {
     const nEl = document.createElement('div')
     nEl.innerHTML = sEl.trim()
-    const nTarget = nEl.querySelector('div >:first-child')
+    const nTarget = nEl.firstElementChild
+    if (!nTarget) return ''
 
     if (Object.prototype.hasOwnProperty.call(props, 'style')) {
       nTarget.setAttribute('style', props.style)
@@ -154,7 +159,7 @@ export const fSetStringElAttrs = function (sEl, props = {}) {
       Object.prototype.hasOwnProperty.call(props, 'data') &&
       Object.keys(props.data).length > 0
     ) {
-      Object.keys(props.data).map((key) =>
+      Object.keys(props.data).forEach((key) =>
         nTarget.setAttribute(`data-${key}`, props.data[key])
       )
     }
@@ -164,11 +169,11 @@ export const fSetStringElAttrs = function (sEl, props = {}) {
 }
 
 /**
- * Load DOM nodes into a refrence object, good for staging hidden SVGs on the DOM for later use in application.
+ * Load DOM nodes into a reference object, good for staging hidden SVGs on the DOM for later use in application.
  *
  * @param {string} parentNodeSelector
  * @param {string} nestedNodesSelector
- * @returns {object} An object of nodes strings with their ID as the object perameter
+ * @returns {object} An object of node strings with their ID as the object property
  *
  * TODO: Moon phases currently loaded as img paths: <img src="./svg/icons/moon/svg/${oMoon.phase}.svg">
  */
@@ -177,12 +182,13 @@ export const fLoadIconObject = function (
   nestedNodesSelector = 'svg'
 ) {
   const parentNode = document.querySelector(parentNodeSelector)
+  if (!parentNode) return {}
 
   const nlSVGs = parentNode.querySelectorAll(nestedNodesSelector)
   const object = {}
 
   nlSVGs.forEach(function (node) {
-    // add each node object with node node ID as key
+    // add each node string with its node ID as key
     object[node.id] = node.outerHTML
   })
   return object

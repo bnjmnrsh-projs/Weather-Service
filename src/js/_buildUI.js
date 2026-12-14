@@ -10,9 +10,16 @@ import { fRenderDetails } from './components/_details'
  */
 export const fRenderFullUI = function (_oData, _oSettings) {
   const nApp = document.querySelector(_oSettings.target)
+  const hasCurrentData =
+    _oData?.CURRENT &&
+    !_oData.CURRENT.error &&
+    !_oData.CURRENT.status &&
+    Array.isArray(_oData.CURRENT.data) &&
+    _oData.CURRENT.data.length > 0
+
   nApp.querySelector('#hud').outerHTML = fRenderHUD(_oData, _oSettings)
 
-  if (_oData.CURRENT.error || _oData.CURRENT.status) {
+  if (!hasCurrentData) {
     nApp.querySelector('#details').classList.remove('loading')
     nApp.querySelector('#details').classList.add('error')
   } else {
@@ -24,12 +31,12 @@ export const fRenderFullUI = function (_oData, _oSettings) {
   }
 
   nApp.querySelector('#forecast').outerHTML = fRenderForecast(
-    _oData.DAILY,
+    _oData?.DAILY,
     _oSettings
   )
-  if (!_oData.CURRENT.error && !_oData.CURRENT.status) {
-    // Adjust the visibility 'fogg' bar in the details section
-    Scales.fSetVisabilityScale(_oData.CURRENT.data[0].vis)
+  if (hasCurrentData) {
+    // Adjust the visibility 'fog' bar in the details section
+    Scales.fSetVisibilityScale(_oData.CURRENT.data[0].vis)
   }
   nApp.classList.remove('loading')
 }

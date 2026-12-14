@@ -4,7 +4,7 @@ import { RequestWithRetry } from './_request'
 /**
  * Browser based location API
  *
- * @returns {object} coordiantes object
+ * @returns {object} coordinates object
  */
 const fGeoLocApi = async function () {
   const oOptions = {
@@ -30,13 +30,14 @@ const fGeoLocApi = async function () {
 /**
  * IP address based location API
  *
- * @returns {object} coordiantes object
+ * @returns {object} coordinates object
  */
 export const fIPapi = async function (sIpapiLocationApi, _oSettings) {
   return await RequestWithRetry(
     sIpapiLocationApi,
     {},
-    _oSettings.api_retries
+    _oSettings.api_retries,
+    _oSettings.debug
   ).then(function (pResp) {
     if (pResp.ok) {
       return pResp.json
@@ -55,7 +56,7 @@ export const fGetLocation = async function (sIpapiLocationApi, _oSettings) {
   if (navigator.geolocation) {
     try {
       if (_oSettings.debug) {
-        console.log('fGetLocation: Checking geoLoccation API: fGeoLocApi.')
+        console.log('fGetLocation: Checking geolocation API: fGeoLocApi.')
       }
       return await fGeoLocApi()
     } catch (oError) {
@@ -63,15 +64,15 @@ export const fGetLocation = async function (sIpapiLocationApi, _oSettings) {
         console.warn(`fGetLocation: failed using fGeoLocApi: ${oError}`)
         console.warn('Falling back to IP address lookup instead.')
       }
-      try {
-        return await fIPapi(sIpapiLocationApi, _oSettings)
-      } catch (oError) {
-        if (_oSettings.debug) {
-          console.warn(`fGetLocation: failed sIpapiLocationApi: ${oError}`)
-        }
-        throw new Error({ ...oError })
-      }
     }
+  }
+  try {
+    return await fIPapi(sIpapiLocationApi, _oSettings)
+  } catch (oError) {
+    if (_oSettings.debug) {
+      console.warn(`fGetLocation: failed sIpapiLocationApi: ${oError}`)
+    }
+    throw oError
   }
 }
 
@@ -85,24 +86,32 @@ export const fGetLocation = async function (sIpapiLocationApi, _oSettings) {
 export const fAssembleWeatherQuery = function (urlBase, oLoc, _oSettings) {
   if (!oLoc) return
 
-  let sApiQuery = `${urlBase}&lat=${oLoc.latitude}&lon=${oLoc.longitude}`
+  const sep = urlBase.endsWith('?') || urlBase.endsWith('&') ? '' : '&'
+  const hasCoords =
+    oLoc.latitude !== undefined &&
+    oLoc.latitude !== null &&
+    oLoc.latitude !== '' &&
+    oLoc.longitude !== undefined &&
+    oLoc.longitude !== null &&
+    oLoc.longitude !== ''
 
-  if (!oLoc.latitude || !oLoc.longitude) {
-    let sCity
-    let sState
-    let sCountry = ''
+  let sApiQuery = `${urlBase}${sep}lat=${oLoc.latitude}&lon=${oLoc.longitude}`
+
+  if (!hasCoords) {
+    const params = []
 
     if ('city' in oLoc && oLoc.city) {
-      sCity = `&city=${oLoc.city}`
+      params.push(`city=${oLoc.city}`)
     }
-    if ('state' in oLoc && oLoc.state) {
-      sState = `&state=${oLoc.state}`
+    const region = oLoc.state || oLoc.region
+    if (region) {
+      params.push(`state=${region}`)
     }
-    if ('country' in oLoc && oLoc.country_code) {
-      sCountry = `&country=${oLoc.country_code}`
+    if ('country_code' in oLoc && oLoc.country_code) {
+      params.push(`country=${oLoc.country_code}`)
     }
 
-    sApiQuery = `${urlBase}${sCity ?? ''}${sState ?? ''}${sCountry ?? ''}`
+    sApiQuery = `${urlBase}${params.length ? sep + params.join('&') : ''}`
   }
 
   if (_oSettings.debug) {
@@ -119,10 +128,11 @@ export const fAssembleWeatherQuery = function (urlBase, oLoc, _oSettings) {
  * @returns {object} weather object
  */
 export const fGetWeather = async function (oLoc, sWeatherApi, _oSettings) {
-  const pResp = await RequestWithRetry(
+  return await RequestWithRetry(
     fAssembleWeatherQuery(sWeatherApi, oLoc, _oSettings),
     {},
-    _oSettings.api_retries
+    _oSettings.api_retries,
+    _oSettings.debug
   ).then(function (pResp) {
     if (pResp.ok) {
       return pResp.json
@@ -130,5 +140,4 @@ export const fGetWeather = async function (oLoc, sWeatherApi, _oSettings) {
       throw pResp
     }
   })
-  return await pResp
 }

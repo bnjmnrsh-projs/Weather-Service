@@ -5,15 +5,16 @@ import { fDetsStr } from '../_strings'
 import { fClean } from '../_helpers'
 
 /**
- * Renders the app's details secection
+ * Renders the app's details section
  *
+ * @param {object} oCURRENT
  * @param {object} _oData
  * @param {object} _oSettings
  * @returns {string}
  */
 export const fRenderDetails = function (oCURRENT, _oData, _oSettings) {
-  const iconCloud = Icons.fGetCloudCoverIcon(oCURRENT.clouds)
-  const oMoon = Moon.fPhase(oCURRENT.obj_time, _oSettings)
+  const iconCloud = Icons.fGetCloudCoverIcon(oCURRENT.clouds, oCURRENT.pod)
+  const oMoon = Moon.fPhase(oCURRENT.ob_time, _oSettings)
   const oIcons = _oSettings.icon
 
   const template = `
@@ -51,18 +52,18 @@ export const fRenderDetails = function (oCURRENT, _oData, _oSettings) {
                 ${
                   oCURRENT.snow
                     ? `<li>
-                            <span class="left-col">{{snow}} {{snow_percip}}</span>
+                            <span class="left-col">{{snow}} {{snow_precip}}</span>
                             ${oIcons.sSnow}
                           </li>`
                     : ''
                 }
                 <li class="c-precipitation">
-                    <span class="left-col">{{rain}} {{rain_percip}}</span>
+                    <span class="left-col">{{rain}} {{rain_precip}}</span>
                     ${oIcons.sRaindrop}
                 </li>
-                <li class="c-windspeed" aria-description="{{aira_winds}} ">
+                <li class="c-windspeed" aria-description="{{aria_winds}} ">
                     <span class="left-col">
-                        {{wind}} {{wind_speed}}<span aira-hidden>&nbsp;|&nbsp;</span><span hidden>{{aira_winds_join}}</span>{{wind_direction}}
+                        {{wind}} {{wind_speed}}<span aria-hidden="true">&nbsp;|&nbsp;</span><span hidden>{{aria_winds_join}}</span>{{wind_direction}}
                     </span>
                     <span class="inline-icon">
                         ${Icons.fSetStringElAttrs(oIcons.sWindDirection, {

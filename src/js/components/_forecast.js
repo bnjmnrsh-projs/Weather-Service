@@ -13,9 +13,10 @@ import { fClean } from '../_helpers'
  */
 const fRenderForecastList = function (_oForecast, _oSettings) {
   if (_oSettings.debug) {
-    console.log('fRenderForcast: ', _oForecast)
+    console.log('fRenderForecast: ', _oForecast)
     console.log('_oSettings: ', _oSettings)
   }
+  if (!_oForecast || typeof _oForecast !== 'object') return ''
   const days = Object.keys(_oForecast)
   return days
     .map(function (el) {
@@ -32,10 +33,10 @@ const fRenderForecastList = function (_oForecast, _oSettings) {
                         <p class="forecast-description" aria-hidden="true">${fClean(
                           _oForecast[el].weather.description.toLowerCase()
                         )}</p>
-                         <span><stong>${Convert.fTemp(
+                         <span><strong>${Convert.fTemp(
                            fClean(_oForecast[el].high_temp),
                            _oSettings
-                         )}</stong></span>
+                         )}</strong></span>
                           <span>${Convert.fTemp(
                             fClean(_oForecast[el].low_temp),
                             _oSettings
@@ -56,17 +57,19 @@ export const fRenderForecast = function (_oForecast, _oSettings) {
   if (_oSettings.debug) {
     console.log('fRenderForecast: ', _oForecast)
   }
-  const bErrorState = _oForecast ? '' : 'error'
+  const hasForecastData =
+    Array.isArray(_oForecast?.data) && _oForecast.data.length > 0
+  const bErrorState = hasForecastData ? '' : 'error'
 
   const sErrorResponse = `<li class="error">
                             <p>There was an error loading the forecast: ${
-                              _oForecast.error
-                                ? `<code>${_oForecast.error}</code>`
+                              _oForecast?.error
+                                ? `<code>${fClean(_oForecast.error)}</code>`
                                 : ''
                             }
                             ${
-                              _oForecast.status
-                                ? `<code>${_oForecast.status}</code>`
+                              _oForecast?.status
+                                ? `<code>${fClean(_oForecast.status)}</code>`
                                 : ''
                             }</p>
                             <button class="rounded">${
@@ -77,7 +80,7 @@ export const fRenderForecast = function (_oForecast, _oSettings) {
         <div id="forecast" class="c-forecast ${bErrorState}" aria-description="The weather forecast for the next 16 days.">
             <ul class="unstyled">
                 ${
-                  _oForecast.data
+                  hasForecastData
                     ? fRenderForecastList(_oForecast.data, _oSettings)
                     : sErrorResponse
                 }

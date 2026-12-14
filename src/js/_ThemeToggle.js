@@ -57,7 +57,7 @@ const fGetLocalStoreColorSchemeVal = function (oSettings = {}) {
 }
 
 /**
- * Save user perfered theme to window.localStorage
+ * Save user preferred theme to window.localStorage
  *
  * @param {string} sCurrentSetting 'light' || 'dark'
  * @param {obj} oSettings
@@ -108,15 +108,15 @@ const fSetHTMLdataAttr = function (sColorSetting, oSettings = {}) {
  */
 const fSetButtonState = function (
   sSetButtonState,
-  nThemeToggel,
+  nThemeToggle,
   oSettings = {}
 ) {
   switch (sSetButtonState) {
     case 'dark':
-      nThemeToggel.setAttribute('aria-pressed', 'true')
+      nThemeToggle.setAttribute('aria-pressed', 'true')
       break
     case 'light':
-      nThemeToggel.removeAttribute('aria-pressed')
+      nThemeToggle.removeAttribute('aria-pressed')
       break
   }
 
@@ -136,7 +136,7 @@ const fSetButtonState = function (
  */
 const fSetGlobalColorScheme = function (
   sColorSetting,
-  nThemeToggel,
+  nThemeToggle,
   oSettings
 ) {
   const sCurrentSetting =
@@ -144,18 +144,19 @@ const fSetGlobalColorScheme = function (
 
   if (oSettings.debug) {
     console.log(
-      'ThemeToggle:fSetGlobalColorScheme: sCurrentSetting:', sCurrentSetting
+      'ThemeToggle:fSetGlobalColorScheme: sCurrentSetting:',
+      sCurrentSetting
     )
   }
   switch (sCurrentSetting) {
     case 'light':
       fSetHTMLdataAttr('light', oSettings)
-      fSetButtonState('light', nThemeToggel, oSettings)
+      fSetButtonState('light', nThemeToggle, oSettings)
       fSetLocalStoreColorSchemeVal('light', oSettings)
       break
     case 'dark':
       fSetHTMLdataAttr('dark', oSettings)
-      fSetButtonState('dark', nThemeToggel, oSettings)
+      fSetButtonState('dark', nThemeToggle, oSettings)
       fSetLocalStoreColorSchemeVal('dark', oSettings)
       break
   }
@@ -166,7 +167,7 @@ const fSetGlobalColorScheme = function (
  *
  * @param {obj} oSettings
  */
-const fToggleGlobalColorScheme = function (nThemeToggel, oSettings = {}) {
+const fToggleGlobalColorScheme = function (nThemeToggle, oSettings = {}) {
   const sCurrentSetting = fGetLocalStoreColorSchemeVal(oSettings)
   if (oSettings.debug) {
     console.log(
@@ -176,10 +177,10 @@ const fToggleGlobalColorScheme = function (nThemeToggel, oSettings = {}) {
   }
   switch (sCurrentSetting) {
     case 'light':
-      fSetGlobalColorScheme('dark', nThemeToggel, oSettings)
+      fSetGlobalColorScheme('dark', nThemeToggle, oSettings)
       break
     case 'dark':
-      fSetGlobalColorScheme('light', nThemeToggel, oSettings)
+      fSetGlobalColorScheme('light', nThemeToggle, oSettings)
       break
   }
 }
@@ -189,15 +190,15 @@ const fToggleGlobalColorScheme = function (nThemeToggel, oSettings = {}) {
  *
  * @param {obj} oSettings
  */
-const fAddEventListeners = function (nThemeToggel, oSettings = {}) {
+const fAddEventListeners = function (nThemeToggle, oSettings = {}) {
   // Detect prefers-color-scheme system preference changes
   window
     .matchMedia('(prefers-color-scheme: dark)')
     .addEventListener('change', function (e) {
       if (e.matches) {
-        fSetGlobalColorScheme('dark', nThemeToggel, oSettings)
+        fSetGlobalColorScheme('dark', nThemeToggle, oSettings)
       } else {
-        fSetGlobalColorScheme('light', nThemeToggel, oSettings)
+        fSetGlobalColorScheme('light', nThemeToggle, oSettings)
       }
 
       if (oSettings.debug && e.matches) {
@@ -209,17 +210,17 @@ const fAddEventListeners = function (nThemeToggel, oSettings = {}) {
 
   // Capture clicks on the toggle
   document.addEventListener('click', function (e) {
-    if (e.target.id === nThemeToggel.id) {
+    if (nThemeToggle.contains(e.target)) {
       if (oSettings.debug) {
         console.log(
-          `ThemeToggle:fAddEventListeners: button "${e.target.id}" clicked.`
+          `ThemeToggle:fAddEventListeners: button "${nThemeToggle.id}" clicked.`
         )
       }
-      fToggleGlobalColorScheme(nThemeToggel, oSettings)
+      fToggleGlobalColorScheme(nThemeToggle, oSettings)
     }
   })
 
-  // listen for changes to on html data-user-color-scheme attr if mutiple toggle-buttons
+  // listen for changes on html data-user-color-scheme attr if multiple toggle-buttons
   const observer = new window.MutationObserver(function (mutations) {
     mutations.forEach(function (mutation) {
       if (mutation.attributeName === `data-${oSettings.STORAGE_KEY}`) {
@@ -227,7 +228,7 @@ const fAddEventListeners = function (nThemeToggel, oSettings = {}) {
           `data-${oSettings.STORAGE_KEY}`
         )
         // Update button state to reflect change
-        fSetButtonState(sHTMLcolorMode, nThemeToggel, oSettings)
+        fSetButtonState(sHTMLcolorMode, nThemeToggle, oSettings)
         // Update window.localStorage value to reflect change
         fSetLocalStoreColorSchemeVal(sHTMLcolorMode, oSettings)
 
@@ -263,10 +264,10 @@ export const ThemeToggle = function (oOptions = {}) {
   this.oSettings = oSettings
 
   //
-  // Varriables
+  // Variables
   //
 
-  const nThemeToggel = document.querySelector(oSettings.buttonID)
+  const nThemeToggle = document.querySelector(oSettings.buttonID)
 
   /**
    * Public init method
@@ -274,26 +275,26 @@ export const ThemeToggle = function (oOptions = {}) {
    * @returns public init method
    */
   this.init = function () {
-    if (!nThemeToggel) {
+    if (!nThemeToggle) {
       console.warn(
-        "ThemeToggle: Couldn't find the theme toggel button with selector:",
-        nThemeToggel
+        "ThemeToggle: Couldn't find the theme toggle button with selector:",
+        oSettings.buttonID
       )
       return
     } else {
       // Enable the button
-      nThemeToggel.removeAttribute('disabled')
+      nThemeToggle.removeAttribute('disabled')
     }
 
     // Establish toggle/theme state based on system and/or last pref saved in window.localStorage
     fSetGlobalColorScheme(
       fGetLocalStoreColorSchemeVal(oSettings),
-      nThemeToggel,
+      nThemeToggle,
       oSettings
     )
 
     // Add event listeners
-    fAddEventListeners(nThemeToggel, oSettings)
+    fAddEventListeners(nThemeToggle, oSettings)
 
     if (oSettings.debug) {
       console.log(
