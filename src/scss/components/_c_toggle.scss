@@ -75,7 +75,7 @@ label.c-toggle {
         border: 1px solid var(--theme-white);
         border-radius: 1em;
         box-shadow: 2px 5px 10px -2px rgba(0, 0, 0, 0.2);
-        transition: transform 0.1s linear;
+        transition: none;
         content: '';
       }
     }
@@ -106,6 +106,8 @@ label.c-toggle {
     opacity: 0.5;
     pointer-events: none;
   }
+  /* Focus ring is rendered visibly on the nested .toggle indicator below */
+  /* stylelint-disable-next-line a11y/no-outline-none */
   &:focus,
   input[type='checkbox']:focus {
     outline: 2px solid transparent;
@@ -117,8 +119,10 @@ label.c-toggle {
   }
   &:focus > .toggle,
   input[type='checkbox']:focus + .toggle {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--blue-3), 0 0 0 2px var(--blue-2);
+    outline: 2px solid transparent;
+    box-shadow:
+      0 0 0 3px var(--blue-3),
+      0 0 0 2px var(--blue-2);
   }
 }
 /* stylelint-enable no-descending-specificity */

@@ -30,7 +30,9 @@ h1 {
 }
 */
 @mixin fade-in($waitTime, $fadeTime) {
-  animation: wait #{$waitTime}, fade-in #{$fadeTime} #{$waitTime};
+  animation:
+    wait #{$waitTime},
+    fade-in #{$fadeTime} #{$waitTime};
 }
 
 @keyframes wait {

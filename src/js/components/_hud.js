@@ -13,6 +13,7 @@ export const fRenderHUD = function (_oData, _oSettings) {
   if (_oSettings.debug) {
     console.log('fRenderHUD: ', _oData)
   }
+  const oCurrentResp = _oData?.CURRENT
   const sErrorResponse = `<header id="hud" class="c-hud error">
             <h3>
               <img class="weather-icon icon-spin" alt="" src="./svg/icons/weather/svg/wi-wind-deg.svg" />
@@ -21,13 +22,13 @@ export const fRenderHUD = function (_oData, _oSettings) {
             <ul class="unstyled">
               <li class="">There was an error loading the current weather:
                 ${
-                  _oData.CURRENT.error
-                    ? `<code>${_oData.CURRENT.error}</code>`
+                  oCurrentResp?.error
+                    ? `<code>${fClean(oCurrentResp.error)}</code>`
                     : ''
                 }
                 ${
-                  _oData.CURRENT.status
-                    ? `<code>${_oData.CURRENT.status}</code>`
+                  oCurrentResp?.status
+                    ? `<code>${fClean(oCurrentResp.status)}</code>`
                     : ''
                 }
               </li>
@@ -37,11 +38,17 @@ export const fRenderHUD = function (_oData, _oSettings) {
             </ul>
         </header>
         `
-  if (_oData.CURRENT.error || _oData.CURRENT.status) {
+  if (
+    !oCurrentResp ||
+    oCurrentResp.error ||
+    oCurrentResp.status ||
+    !Array.isArray(oCurrentResp.data) ||
+    !oCurrentResp.data.length
+  ) {
     return sErrorResponse
   }
 
-  const oCURRENT = _oData.CURRENT.data[0]
+  const oCURRENT = oCurrentResp.data[0]
   const sIconName = fGetWeatherIcon(oCURRENT)
 
   const sTemplate = `<header
@@ -54,7 +61,7 @@ export const fRenderHUD = function (_oData, _oSettings) {
           </h3>
           <ul class="unstyled">
             <li aria-hidden="true">{{now}} {{weather_description}}</li>
-            <li hidden>{{aira_weather_description}}</li>
+            <li hidden>{{aria_weather_description}}</li>
             <li>{{city}}, {{country}}</li>
           </ul>
         </header>

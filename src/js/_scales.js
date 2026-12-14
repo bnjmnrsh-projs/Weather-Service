@@ -1,12 +1,12 @@
 /**
  * Generate a visual scale based on 5km
  *
-no * @param {float} vis (expects km units)
- *
+ * @param {number} vis (expects km units)
  */
-export const fSetVisabilityScale = function (vis) {
-  const distance = (parseFloat(vis) / 5) * 100
+export const fSetVisibilityScale = function (vis) {
+  const distance = Math.min(100, Math.max(0, (parseFloat(vis) / 5) * 100))
   const nGraph = document.querySelector('.distance')
+  if (!nGraph || Number.isNaN(distance)) return
   nGraph.style.setProperty('--distance', 100 - distance + '%')
 }
 
@@ -14,8 +14,8 @@ export const fSetVisabilityScale = function (vis) {
  * Assigns a named string based on temperature in C
  * 6 step scale for data-temp
  *
- * @param {float} nTemp
- * @returns {string}   string
+ * @param {number} nTemp
+ * @returns {string|number}
  */
 export const fTempDataPt = function (nTemp) {
   if (typeof nTemp !== 'number') return 0
@@ -27,7 +27,7 @@ export const fTempDataPt = function (nTemp) {
     case nTemp <= 0 ? nTemp : null:
       sTempScale = 0
       break
-    case nTemp >= 0 && nTemp < 10 ? nTemp : null:
+    case nTemp > 0 && nTemp < 10 ? nTemp : null:
       sTempScale = 1
       break
     case nTemp >= 10 && nTemp < 22 ? nTemp : null:
@@ -47,14 +47,15 @@ export const fTempDataPt = function (nTemp) {
 }
 
 /**
- * Takes a UV float value and returns an int for CSS data-UV="*" selectors.
+ * Takes a UV float value and returns a string int for CSS data-uv="*" selectors.
  *
- * @param {float} nUV
- * @returns {int}  whole int value on  6 step scale
+ * @param {number} nUV
+ * @returns {string} whole int value on 6 step scale
  */
 export const fUvDataPt = function (nUV) {
-  if (!nUV) return
+  if (nUV === undefined || nUV === null || nUV === '') return
   nUV = parseFloat(nUV)
+  if (Number.isNaN(nUV)) return
 
   let sUVclass = 'none'
   switch (nUV) {
@@ -73,8 +74,8 @@ export const fUvDataPt = function (nUV) {
     case nUV >= 7 && nUV < 9 ? nUV : null:
       sUVclass = '4'
       break
-    case nUV >= 9 || nUV <= 10 ? nUV : null:
-      sUVclass = 5
+    case nUV >= 9 ? nUV : null:
+      sUVclass = '5'
       break
   }
   return sUVclass

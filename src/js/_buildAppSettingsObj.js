@@ -5,20 +5,22 @@ export const fBuildAppSettingsObj = function (
   _oSettings = {}
 ) {
   // Merge settings with defaults
-  _oSettings = Object.assign(_oDefaults, _oSettings)
+  _oSettings = Object.assign({}, _oDefaults, _oSettings)
 
   // Set debugging & dev flags via URL
   const { searchParams } = new URL(document.URL)
-  _oSettings.debug = searchParams.has('DEBUG')
+  if (searchParams.has('DEBUG')) {
+    _oSettings.debug = true
+  }
   if (searchParams.has('DEV')) {
-    _oSettings.dev = searchParams.get('DEV')
+    _oSettings.devFlags = searchParams.get('DEV')
   }
 
-  // Set location lat lon flags via URL
+  // Set location lat/lon flags via URL
   if (searchParams.has('lat') && searchParams.has('lon')) {
     _oSettings.loc = {
-      longitude: searchParams.has('lat'),
-      latitude: searchParams.has('lon')
+      latitude: searchParams.get('lat'),
+      longitude: searchParams.get('lon')
     }
   }
 

@@ -1,4 +1,4 @@
-/* global DUMMYRESPONSE Response addEventListener fetch */
+/* global WB_KEY DUMMYRESPONSE Response addEventListener fetch */
 
 /**
  * Cloudflare Worker middleman API
@@ -33,7 +33,7 @@
  */
 
 //
-// VARRIABLES
+// VARIABLES
 //
 
 // Debugging: set to true to disable origin whitelist checks
@@ -42,9 +42,8 @@ const bDBG = true
 // Caching settings:
 // https://developers.cloudflare.com/workers/learning/how-the-cache-works
 
-// nTTL (Time To Live) the length of time for Cloudflare to perserve a cached value (Time To Live)
+// nTTL (Time To Live) the length of time for Cloudflare to preserve a cached value (Time To Live)
 const nTTL = 1800 // (seconds), 30 min
-const nCacheCont = new Date(new Date().getTime() + 25 * 60000) // 25 min
 const bCacheEverything = true
 
 // Allowed origins whitelist
@@ -54,10 +53,10 @@ const aAllowed = ['https://bnjmnrsh-projs.github.io']
 const nFetchRetry = 3
 
 // A named array of endpoints to fetch
-// Usefull for testing: https://httpstat.us/
+// Useful for testing: https://httpstat.us/
 const aToFetch = [
   // [
-  //     'USEAGE',
+  //     'USAGE',
   //     `https://api.weatherbit.io/v2.0/subscription/usage?key=${WB_KEY}&`,
   // ],
   [
@@ -72,18 +71,26 @@ const aToFetch = [
   ]
 ]
 
-// Response headers
+// Upstream fetch cache options
 // cf: https://developers.cloudflare.com/workers/runtime-apis/request#requestinitcfproperties
-const oInit = {
-  headers: {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET',
-    'Access-Control-Allow-Headers': '*',
-    'Cache-Control': 'public',
-    Expires: `${nCacheCont}`,
-    'content-type': 'application/json;charset=UTF-8'
-  },
-  cf: { cacheTtl: `${nTTL}`, cacheEverything: `${bCacheEverything}` }
+const oFetchInit = {
+  cf: { cacheTtl: nTTL, cacheEverything: bCacheEverything }
+}
+
+// Build per-request response headers with a fresh Expires timestamp
+const fBuildResponseInit = function (status = 200) {
+  const dExpires = new Date(Date.now() + 25 * 60000).toUTCString() // 25 min
+  return {
+    status,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET',
+      'Access-Control-Allow-Headers': '*',
+      'Cache-Control': 'public',
+      Expires: dExpires,
+      'content-type': 'application/json;charset=UTF-8'
+    }
+  }
 }
 
 //
@@ -101,7 +108,7 @@ const oInit = {
 
 /* eslint prefer-promise-reject-errors: "off"
   ----
-  We want to return error object with our API response rather then thowing a new Error.
+  We want to return error objects with our API response rather than throwing a new Error.
 */
 const fParseJSONresponse = async function (oResponse) {
   //   console.log('fParseJSONresponse', response)
@@ -129,16 +136,13 @@ const fParseJSONresponse = async function (oResponse) {
 }
 
 /**
- * Fetch replacement with better error handeling.
+ * Fetch replacement with better error handling.
  * inspired by: https://github.com/github/fetch/issues/203#issuecomment-266034180
- *
  *
  * @param {string} sUrl
  * @param {object} oOptions
  * @returns Promise
  */
-
-/* eslint prefer-promise-reject-errors: "off" */
 const fRequest = async function (sUrl, oOptions) {
   return new Promise((resolve, reject) => {
     fetch(sUrl, oOptions)
@@ -177,8 +181,8 @@ const fFetchWithRetry = async function (sUrl, oOptions, n) {
     return await fRequest(sUrl, oOptions)
   } catch (oError) {
     console.log('error', oError)
-    if (oError.status) throw oError // recieved a reply from server, pass it on
-    if (n <= 1) throw oError // out of trys
+    if (oError.status) throw oError // received a reply from server, pass it on
+    if (n <= 1) throw oError // out of tries
     console.warn(`fFetchWithRetry: Retrying fetch request: ${n}`)
     return await fFetchWithRetry(sUrl, oOptions, n - 1)
   }
@@ -190,19 +194,19 @@ const fFetchWithRetry = async function (sUrl, oOptions, n) {
  * @returns {object}
  */
 const fCollated = function (obj) {
-  const oColated = {}
+  const oCollated = {}
   obj.forEach(function (el, i) {
     try {
       JSON.parse(el)
     } catch (oError) {
       console.error('fCollated error', oError)
-      return (oColated[aToFetch[i][0]] = {
+      return (oCollated[aToFetch[i][0]] = {
         error: `Error collating: ${oError}`
       })
     }
-    oColated[aToFetch[i][0]] = JSON.parse(el)
+    oCollated[aToFetch[i][0]] = JSON.parse(el)
   })
-  return oColated
+  return oCollated
 }
 
 /**
@@ -220,32 +224,36 @@ const fHandleRequest = async function (oEvent) {
     console.log(oRequest.headers.get('origin'))
     // Break out early
     return new Response('Requests are not allowed from this domain.', {
-      status: 403.503,
-      status_message: 'Not a whitelisted domain.'
+      status: 403,
+      statusText: 'Not a whitelisted domain.'
     })
   }
 
   // Are we asking for dummy responses?
   if (searchParams.get('DEV')) {
+    const sDummy = await DUMMYRESPONSE.get(`${searchParams.get('DEV')}`)
+    if (!sDummy) {
+      return new Response(
+        JSON.stringify({ error: 'Unknown DEV fixture requested.' }),
+        fBuildResponseInit(404)
+      )
+    }
     // Break out early
-    return new Response(
-      await DUMMYRESPONSE.get(`${searchParams.get('DEV')}`),
-      oInit
-    )
+    return new Response(sDummy, fBuildResponseInit())
   }
 
-  // Make sure we have lat & lang values
+  // Make sure we have lat & lon values
   if (!searchParams.get('lat') || !searchParams.get('lon')) {
     // Break out early
     return new Response('Invalid parameters supplied.', {
       status: 400,
-      status_message: 'Invalid prameters supplied.'
+      statusText: 'Invalid parameters supplied.'
     })
   }
 
   // Is there a request for a specific API?
   if (searchParams.get('QUERY')) {
-    // Nope! instead break our aResponses into its own function, and then create a new array FROM QUERY, and feed it that instaed.
+    // Nope! instead break our aResponses into its own function, and then create a new array FROM QUERY, and feed it that instead.
     // see if the key is in our API array
     // if (aToFetch.indexOf(searchParams.get('QUERY')) !== -1){
     //   try{
@@ -255,19 +263,19 @@ const fHandleRequest = async function (oEvent) {
     // Break out early
     // return new Response(
     //   await DUMMYRESPONSE.get(`${searchParams.get('DEV')}`),
-    //   oInit
+    //   fBuildResponseInit()
     // )
     // }
   }
 
-  // TODO: Eric Elliot: are you in fact fetching our api's in parallel?
+  // TODO: Eric Elliott: are you in fact fetching our APIs in parallel?
   // https://www.youtube.com/watch?v=lpDwfwhFuPQ
   // Fetch from all the APIs
   const aResponses = await Promise.all(
-    aToFetch.map(function (aURL, i) {
+    aToFetch.map(function (aURL) {
       return fFetchWithRetry(
         aURL[1] + searchParams.toString(),
-        oInit,
+        oFetchInit,
         nFetchRetry
       )
         .then((oResponse) => {
@@ -285,7 +293,7 @@ const fHandleRequest = async function (oEvent) {
     aResponses.map((resp) => JSON.stringify(resp))
   )
 
-  return new Response(JSON.stringify(fCollated(aResults)), oInit)
+  return new Response(JSON.stringify(fCollated(aResults)), fBuildResponseInit())
 }
 
 // Event listener

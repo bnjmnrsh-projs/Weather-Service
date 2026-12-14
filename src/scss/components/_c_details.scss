@@ -2,14 +2,14 @@
  * Details component top-level styles
 */
 
-@import '../utilities/_u_icons';
-@import './_c_details-feels-like';
-@import './_c_details-uv';
-@import './_c_details-cloud-cover';
-@import './_c_details-precipitation';
-@import './_c_details-windspeed';
-@import './_c_details-visibility';
-@import './_c_details-sun-moon';
+@import '../utilities/u_icons';
+@import './c_details-feels-like';
+@import './c_details-uv';
+@import './c_details-cloud-cover';
+@import './c_details-precipitation';
+@import './c_details-windspeed';
+@import './c_details-visibility';
+@import './c_details-sun-moon';
 
 .c-details {
   @include code-font;
@@ -64,10 +64,8 @@
           min-height: 3.8rem;
         }
       }
-    }
 
-    @media screen and (max-width: 545px) {
-      .c-details ul {
+      @media screen and (max-width: 545px) {
         li:nth-child(1),
         li:nth-child(2),
         li:nth-child(3),

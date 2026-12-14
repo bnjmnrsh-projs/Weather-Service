@@ -1,7 +1,7 @@
 /**
  * Possible Weatherbit.io date responses via our Cloudflare Worker:
  *
- * 1) CURRENT.data[0].ob_time: "2021-06-30 18:58" <- the space will throw an errror on safari
+ * 1) CURRENT.data[0].ob_time: "2021-06-30 18:58" <- the space will throw an error on safari
  * 2) CURRENT.data[0].datetime: "2021-06-30:19" <- will not convert to valid date object
  * 3) DAILY.data[x].datetime: "2021-06-30"
  * 4) DAILY.data[x].valid_date: "2021-06-30"
@@ -13,27 +13,27 @@
  * https://css-tricks.com/everything-you-need-to-know-about-date-in-javascript/
  * API:
  *
- * TODO: A regex for different valid date patterns might be a more robust solution, however in this case we trust the API to be consistant.
+ * TODO: A regex for different valid date patterns might be a more robust solution, however in this case we trust the API to be consistent.
  *
  * @param {string} sDate
  * @returns {string} date as string with time component
  */
 const fAddTimeToDateString = function (sDate) {
-  // If we have recieved ob_time, repalce the space with a 'T'
+  // If we have received ob_time, replace the space with a 'T'
   if (sDate.length >= 16) return sDate.replace(' ', 'T')
 
   // Will produce a string that can be converted into a valid date object
   const sNewDate = `${sDate}T00:00`
   const oDate = new Date(sNewDate)
 
-  // test to see if we now have string which creates a valid date
-  if (typeof oDate.getMonth !== 'function') {
+  // test to see if we now have a string which creates a valid date
+  if (Number.isNaN(oDate.getTime())) {
     throw new Error(
-      `fAddTimeToDateString not provided a string that can be converted to a valid date: "${sDate}:`
+      `fAddTimeToDateString not provided a string that can be converted to a valid date: "${sDate}"`
     )
   }
 
-  // return the new date string vaild for cases 2, 3, and 4)
+  // return the new date string valid for cases 2, 3, and 4
   return sNewDate
 }
 
@@ -46,7 +46,7 @@ const fAddTimeToDateString = function (sDate) {
  * @returns {string} converted time as string with units
  */
 export const fTime = function (sTime24, _oSettings) {
-  if (!sTime24.includes(':') || !sTime24.length === '5') {
+  if (typeof sTime24 !== 'string' || !/^\d{1,2}:\d{2}$/.test(sTime24)) {
     throw new Error('fTime not given a valid time string: HH:MM')
   }
 
@@ -113,7 +113,7 @@ export const fGetLocalTime = function (sDate = '', _oSettings, sTime24 = '') {
 }
 
 /**
- * Format date string to abreviated weekday name
+ * Format date string to abbreviated weekday name
  *
  * @param {string} sDate, valid date string
  * @returns {string}
@@ -122,7 +122,7 @@ export const fGetWeekday = function (sDate) {
   const oDate = new Date(fAddTimeToDateString(sDate))
 
   // test our oDate object
-  if (!oDate || typeof oDate.getMonth !== 'function') {
+  if (Number.isNaN(oDate.getTime())) {
     throw new Error('fGetWeekday provided invalid date')
   }
 
@@ -139,11 +139,11 @@ export const fGetDayOrdinal = function (sDate) {
   const oDate = new Date(fAddTimeToDateString(sDate))
 
   // test our date object
-  if (!oDate || typeof oDate.getMonth !== 'function') {
-    throw new Error('fFormatDayOrdinal provided invalid date')
+  if (Number.isNaN(oDate.getTime())) {
+    throw new Error('fGetDayOrdinal provided invalid date')
   }
   // prettier-ignore
-  const sFormatedDate =
+  const sFormattedDate =
     oDate.getDate() +
     (oDate.getDate() % 10 === 1 && oDate.getDate() !== 11
       ? 'st'
@@ -152,5 +152,5 @@ export const fGetDayOrdinal = function (sDate) {
         : oDate.getDate() % 10 === 3 && oDate.getDate() !== 13
           ? 'rd'
           : 'th')
-  return sFormatedDate
+  return sFormattedDate
 }

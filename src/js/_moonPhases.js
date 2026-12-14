@@ -44,16 +44,18 @@ export const fPhase = function (date, _oSettings) {
   // if no date, create date based on current system date
   date = date || new Date()
 
-  // if provided a date, try to make a new Date object
-  date = date instanceof String ? new Date(date) : date
+  // if provided a date string, try to make a new Date object
+  date =
+    typeof date === 'string' || date instanceof String
+      ? new Date(date.toString().replace(' ', 'T'))
+      : date
 
   // test our date object
-  if (!date || typeof date.getMonth !== 'function') {
-    if (_oSettings.debug) {
-      console.error(
-        `fMoonPhase provided invalid date strings: year: ${date.year}, month: ${date.month}, day: ${date.day}`
-      )
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    if (_oSettings?.debug) {
+      console.error('fMoonPhase provided invalid date:', date)
     }
+    date = new Date()
   }
 
   const yyyy = date.getFullYear()

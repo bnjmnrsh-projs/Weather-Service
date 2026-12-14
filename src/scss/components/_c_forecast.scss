@@ -22,15 +22,14 @@
   ul {
     display: flex;
     flex-direction: row;
-    overflow-y: scroll;
-    scroll-snap-type: y mandatory;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
 
     li {
       display: flex;
       flex-direction: column;
-      align-content: center;
+      place-content: center space-around;
       align-items: center;
-      justify-content: space-around;
       width: 50%;
       min-width: 100px;
       min-height: 8rem;

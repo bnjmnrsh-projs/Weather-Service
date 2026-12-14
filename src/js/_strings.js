@@ -5,15 +5,15 @@ import { fClean } from './_helpers'
 const _oTextStrings = {
   en: {
     now: 'Currently: ',
-    aira_now: 'The weather is currently: ',
+    aria_now: 'The weather is currently: ',
     feels_like: 'Feels Like:',
     uv: 'UV:',
     cloud: 'Cloud:',
     snow: 'Snow:',
-    percip: 'Rain:',
+    precip: 'Rain:',
     wind: 'Wind:',
-    aira_winds: 'Winds traveling at',
-    aira_winds_join: 'from the',
+    aria_winds: 'Winds traveling at',
+    aria_winds_join: 'from the',
     vis: 'Visibility:',
     sun: 'Sun:',
     moon: 'Moon:'
@@ -35,6 +35,7 @@ export const fHUDstr = function (
   _oStrings = _oTextStrings
 ) {
   const oCURRENT = _oData.CURRENT.data[0]
+  const sWeatherDescription = fClean(oCURRENT.weather?.description) || ''
 
   if (!string) return ''
   return (
@@ -42,13 +43,10 @@ export const fHUDstr = function (
       // HUD
       .replace('{{now}}', _oStrings.en.now)
       .replace(
-        '{{aira_weather_description}}',
-        `${_oStrings.en.aira_now} ${fClean(oCURRENT.weather.description)}`
+        '{{aria_weather_description}}',
+        `${_oStrings.en.aria_now} ${sWeatherDescription}`
       )
-      .replace(
-        '{{weather_description}}',
-        fClean(oCURRENT.weather.description).toLowerCase()
-      )
+      .replace('{{weather_description}}', sWeatherDescription.toLowerCase())
       .replace('{{temp}}', Convert.fTemp(fClean(oCURRENT.temp), _oSettings))
       .replace('{{city}}', fClean(oCURRENT.city_name))
       .replace('{{country}}', fClean(oCURRENT.country_code))
@@ -70,6 +68,8 @@ export const fDetsStr = function (
   _oStrings = _oTextStrings
 ) {
   const oCURRENT = _oData.CURRENT.data[0]
+  const sUvIndex =
+    typeof oCURRENT.uv === 'number' ? fClean(oCURRENT.uv.toFixed(2)) : ''
 
   if (!string) return ''
   return (
@@ -81,22 +81,22 @@ export const fDetsStr = function (
         Convert.fTemp(fClean(oCURRENT.app_temp), _oSettings)
       )
       .replace('{{uv}}', _oStrings.en.uv)
-      .replace('{{uv_index}}', fClean(oCURRENT.uv.toFixed(2)))
+      .replace('{{uv_index}}', sUvIndex)
 
       .replace('{{cloud}}', _oStrings.en.cloud)
       .replace('{{cloud_percent}}', `${fClean(oCURRENT.clouds)}%`)
       .replace('{{snow}}', _oStrings.en.snow)
       .replace(
-        '{{snow_percip}}',
-        Convert.fPercip(fClean(oCURRENT.snow), _oSettings)
+        '{{snow_precip}}',
+        Convert.fPrecip(fClean(oCURRENT.snow), _oSettings)
       )
-      .replace('{{rain}}', _oStrings.en.percip)
+      .replace('{{rain}}', _oStrings.en.precip)
       .replace(
-        '{{rain_percip}}',
-        Convert.fPercip(fClean(oCURRENT.precip), _oSettings)
+        '{{rain_precip}}',
+        Convert.fPrecip(fClean(oCURRENT.precip), _oSettings)
       )
-      .replace('{{aira_winds}}', _oStrings.en.aira_winds)
-      .replace('{{aira_winds_join}}', _oStrings.en.aira_winds_join)
+      .replace('{{aria_winds}}', _oStrings.en.aria_winds)
+      .replace('{{aria_winds_join}}', _oStrings.en.aria_winds_join)
 
       .replace('{{wind}}', _oStrings.en.wind)
       .replace(
