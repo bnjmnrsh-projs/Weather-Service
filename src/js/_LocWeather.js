@@ -47,10 +47,7 @@ export const fBuildLocWeatherObj = async function (
     current: { name: '', loc: '', weather: {}, timestamp: '' }
   }
 
-  oLocWeather.loc.current = await Queries.fGetLocation(
-    _oSettings.locApi,
-    _oSettings
-  )
+  oLocWeather.loc.current = (await Queries.fGetLocation(_oSettings)) || {}
 
   // Get current weather for a location
   oLocWeather.loc.current.weather = await Queries.fGetWeather(

@@ -1,15 +1,16 @@
 /**
- * Possible Weatherbit.io date responses via our Cloudflare Worker:
+ * Date strings in the combined response from our Cloudflare Worker
+ * (normalised from Open-Meteo into the shape Weatherbit.io used to return):
  *
- * 1) CURRENT.data[0].ob_time: "2021-06-30 18:58" <- the space will throw an error on safari
- * 2) CURRENT.data[0].datetime: "2021-06-30:19" <- will not convert to valid date object
- * 3) DAILY.data[x].datetime: "2021-06-30"
- * 4) DAILY.data[x].valid_date: "2021-06-30"
+ * 1) CURRENT.data[0].ob_time: "2021-06-30 18:58" (UTC) <- the space will throw an error on Safari
+ * 2) CURRENT.data[0].sunrise / sunset: "08:40" (UTC)
+ * 3) DAILY.data[x].datetime: "2021-06-30" (local to the forecast location)
+ * 4) DAILY.data[x].valid_date: "2021-06-30" (as above)
  */
 
 /**
  * A helper to ensure that date strings from API are translated into the correct local time and not UTC
- * Dates without a time (as we have from the Weather.io API) may be converted to an invalid date by Chrome
+ * Dates without a time (as we have from the API) may be converted to an invalid date by Chrome
  * https://css-tricks.com/everything-you-need-to-know-about-date-in-javascript/
  * API:
  *
@@ -33,7 +34,7 @@ const fAddTimeToDateString = function (sDate) {
     )
   }
 
-  // return the new date string valid for cases 2, 3, and 4
+  // return the new date string valid for cases 3 and 4
   return sNewDate
 }
 

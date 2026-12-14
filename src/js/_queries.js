@@ -1,4 +1,3 @@
-import { fClean } from './_helpers'
 import { RequestWithRetry } from './_request'
 
 /**
@@ -28,97 +27,66 @@ const fGeoLocApi = async function () {
 }
 
 /**
- * IP address based location API
+ * Gets the user's location from the browser's Geolocation API.
+ * If it's unavailable or the user declines, resolve to null: the Cloudflare
+ * Worker then locates the request by IP address itself (request.cf).
  *
- * @returns {object} coordinates object
+ * @param {object} _oSettings
+ * @returns {object|null} coordinates object, or null
  */
-export const fIPapi = async function (sIpapiLocationApi, _oSettings) {
-  return await RequestWithRetry(
-    sIpapiLocationApi,
-    {},
-    _oSettings.api_retries,
-    _oSettings.debug
-  ).then(function (pResp) {
-    if (pResp.ok) {
-      return pResp.json
-    } else {
-      throw pResp
-    }
-  })
-}
-
-/**
- * Gets the user location first using locationAPI, or if the user rejects, fall back to IP address lookup.
- *
- * @param {string} [section='home']
- */
-export const fGetLocation = async function (sIpapiLocationApi, _oSettings) {
-  if (navigator.geolocation) {
-    try {
-      if (_oSettings.debug) {
-        console.log('fGetLocation: Checking geolocation API: fGeoLocApi.')
-      }
-      return await fGeoLocApi()
-    } catch (oError) {
-      if (_oSettings.debug) {
-        console.warn(`fGetLocation: failed using fGeoLocApi: ${oError}`)
-        console.warn('Falling back to IP address lookup instead.')
-      }
-    }
-  }
+export const fGetLocation = async function (_oSettings) {
+  if (!navigator.geolocation) return null
   try {
-    return await fIPapi(sIpapiLocationApi, _oSettings)
+    if (_oSettings.debug) {
+      console.log('fGetLocation: Checking geolocation API: fGeoLocApi.')
+    }
+    return await fGeoLocApi()
   } catch (oError) {
     if (_oSettings.debug) {
-      console.warn(`fGetLocation: failed sIpapiLocationApi: ${oError}`)
+      console.warn(`fGetLocation: failed using fGeoLocApi: ${oError.message}`)
+      console.warn('Falling back to the Worker locating us by IP address.')
     }
-    throw oError
+    return null
   }
 }
 
 /**
- * Assembles the formatted weather API URL & query string
+ * Round a coordinate to 2 decimal places (~1 km), which is plenty for a
+ * forecast and avoids sending the user's precise location anywhere.
  *
- * @param {string} urlBase
- * @param {obj} oLoc Response from oLocation API
- * @returns {string} Assembled url with query (cleaned)
+ * @param {number|string} coord
+ * @returns {string|null}
  */
-export const fAssembleWeatherQuery = function (urlBase, oLoc, _oSettings) {
-  if (!oLoc) return
+const fRoundCoord = function (coord) {
+  if (coord === null || coord === undefined || coord === '') return null
+  const nCoord = Number(coord)
+  return Number.isFinite(nCoord) ? String(Math.round(nCoord * 100) / 100) : null
+}
 
-  const sep = urlBase.endsWith('?') || urlBase.endsWith('&') ? '' : '&'
-  const hasCoords =
-    oLoc.latitude !== undefined &&
-    oLoc.latitude !== null &&
-    oLoc.latitude !== '' &&
-    oLoc.longitude !== undefined &&
-    oLoc.longitude !== null &&
-    oLoc.longitude !== ''
+/**
+ * Assembles the weather API URL & query string.
+ * Without coordinates the Worker falls back to IP based location.
+ *
+ * @param {string} sUrlBase
+ * @param {object|null} oLoc { latitude, longitude }
+ * @param {object} _oSettings
+ * @returns {string} Assembled url with query
+ */
+export const fAssembleWeatherQuery = function (sUrlBase, oLoc, _oSettings) {
+  const oUrl = new URL(sUrlBase)
+  const sLat = fRoundCoord(oLoc?.latitude)
+  const sLon = fRoundCoord(oLoc?.longitude)
 
-  let sApiQuery = `${urlBase}${sep}lat=${oLoc.latitude}&lon=${oLoc.longitude}`
-
-  if (!hasCoords) {
-    const params = []
-
-    if ('city' in oLoc && oLoc.city) {
-      params.push(`city=${oLoc.city}`)
-    }
-    const region = oLoc.state || oLoc.region
-    if (region) {
-      params.push(`state=${region}`)
-    }
-    if ('country_code' in oLoc && oLoc.country_code) {
-      params.push(`country=${oLoc.country_code}`)
-    }
-
-    sApiQuery = `${urlBase}${params.length ? sep + params.join('&') : ''}`
+  if (sLat !== null && sLon !== null) {
+    oUrl.searchParams.set('lat', sLat)
+    oUrl.searchParams.set('lon', sLon)
   }
 
   if (_oSettings.debug) {
-    console.log('sApiQuery query:', fClean(sApiQuery))
+    console.log('sApiQuery query:', oUrl.toString())
   }
 
-  return fClean(sApiQuery)
+  return oUrl.toString()
 }
 
 /**

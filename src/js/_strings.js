@@ -21,6 +21,21 @@ const _oTextStrings = {
 }
 
 /**
+ * Format coordinates for display, e.g. 55.86°N, 4.25°W
+ *
+ * @param {number} nLat
+ * @param {number} nLon
+ * @returns {string}
+ */
+const fFormatCoords = function (nLat, nLon) {
+  if (typeof nLat !== 'number' || typeof nLon !== 'number') return ''
+  return (
+    `${Math.abs(nLat).toFixed(2)}°${nLat < 0 ? 'S' : 'N'}, ` +
+    `${Math.abs(nLon).toFixed(2)}°${nLon < 0 ? 'W' : 'E'}`
+  )
+}
+
+/**
  * Perform string replacement for strings in the HUD component.
  *
  * @param {string} string
@@ -36,6 +51,11 @@ export const fHUDstr = function (
 ) {
   const oCURRENT = _oData.CURRENT.data[0]
   const sWeatherDescription = fClean(oCURRENT.weather?.description) || ''
+  // If the place lookup failed, show the coordinates instead
+  const sLocation =
+    [fClean(oCURRENT.city_name), fClean(oCURRENT.country_code)]
+      .filter(Boolean)
+      .join(', ') || fFormatCoords(oCURRENT.lat, oCURRENT.lon)
 
   if (!string) return ''
   return (
@@ -48,8 +68,7 @@ export const fHUDstr = function (
       )
       .replace('{{weather_description}}', sWeatherDescription.toLowerCase())
       .replace('{{temp}}', Convert.fTemp(fClean(oCURRENT.temp), _oSettings))
-      .replace('{{city}}', fClean(oCURRENT.city_name))
-      .replace('{{country}}', fClean(oCURRENT.country_code))
+      .replace('{{location}}', sLocation)
   )
 }
 
