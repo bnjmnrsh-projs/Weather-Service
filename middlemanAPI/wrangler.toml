@@ -1,9 +1,23 @@
+# Cloudflare Worker config for Wrangler 4: https://developers.cloudflare.com/workers/wrangler/configuration/
 name = "weatherserv"
-type = "webpack"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
 account_id = "f60bbee010ecca0652fb3fa11fb8e268"
 workers_dev = true
-route = ""
-zone_id = ""
-kv_namespaces = [
-         { binding = "WEATHERSERV-DUMMYRESPONSE", id = "ba332f16599d4baf8941b74f511b4dac" }
-]
+
+[vars]
+# Comma separated origin safelist. Requests from any other origin get a 403.
+ALLOWED_ORIGINS = "https://bnjmnrsh-projs.github.io"
+# "true" disables the origin safelist. `npm run dev` sets it for local work.
+DEBUG = "false"
+# Reverse geocoding endpoint. Nominatim's policy asks that apps can switch
+# service at any time without a software update: change or empty this value
+# (empty disables geocoding) in the dashboard or here, then redeploy.
+NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse"
+# Nominatim requires a User-Agent that identifies the application.
+USER_AGENT = "weatherserv/2.0 (+https://github.com/bnjmnrsh-projs/Weather-Service)"
+
+# Canned responses for ?DEV=KEY, see fixtures/kv and `npm run kv:seed:*`
+[[kv_namespaces]]
+binding = "DUMMYRESPONSE"
+id = "ba332f16599d4baf8941b74f511b4dac"

@@ -9,8 +9,8 @@ export default [
       'dist/**',
       'build/**',
       'src/js/vendor/**',
-      'middlemanAPI/dist/**',
-      'middlemanAPI/worker/**',
+      'middlemanAPI/.wrangler/**',
+      'middlemanAPI/fixtures/kv-bulk.json',
       'node_modules/**',
       'package-lock.json',
       'middlemanAPI/package-lock.json'
@@ -21,14 +21,11 @@ export default [
     noStyle: true
   }),
   {
-    files: ['middlemanAPI/worker.js'],
+    // Node based tests and scripts
+    files: ['test/**', 'middlemanAPI/test/**', 'middlemanAPI/scripts/**'],
     languageOptions: {
       globals: {
-        WB_KEY: 'readonly',
-        DUMMYRESPONSE: 'readonly',
-        Response: 'readonly',
-        addEventListener: 'readonly',
-        fetch: 'readonly'
+        process: 'readonly'
       }
     }
   },

@@ -4,9 +4,11 @@ dist
 build
 coverage
 package-lock.json
-middlemanAPI/dist
-middlemanAPI/worker
 middlemanAPI/package-lock.json
+middlemanAPI/.wrangler
+middlemanAPI/fixtures/kv-bulk.json
+# Recorded provider responses are kept exactly as received
+middlemanAPI/fixtures/*.json
 
 # Ignore vendor assets
 src/js/vendor

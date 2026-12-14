@@ -35,12 +35,17 @@
     "server": "npm-run-all -p watch server-start",
     "server-start": "browser-sync --config './.browsersyncrc.js' start",
     "svg": "svgo -r -f src/svg -o docs/svg --quiet",
+    "test": "npm-run-all -s test:*",
+    "test:icons": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.mjs\"",
+    "test:worker": "npm --prefix middlemanAPI test",
     "watch": "npm-run-all -p build watch:*",
     "watch:copy": "chokidar './src/copy/**/*.*' -c 'npm run copy'",
     "watch:css": "chokidar './src/**/*.scss' -c 'npm run css'",
     "watch:img": "chokidar './src/img/**/*.*' -c 'npm run img'",
     "watch:js": "chokidar './src/**/*.js' -c 'npm run js'",
-    "watch:svg": "chokidar './src/**/*.svg' -c 'npm run svg'"
+    "watch:svg": "chokidar './src/**/*.svg' -c 'npm run svg'",
+    "worker:dev": "npm --prefix middlemanAPI run dev",
+    "worker:deploy": "npm --prefix middlemanAPI run deploy"
   },
   "devDependencies": {
     "@double-great/stylelint-a11y": "^3.8.4",
