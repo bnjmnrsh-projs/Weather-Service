@@ -3,21 +3,6 @@
   'use strict';
 
   /**
-   * Sanitise incoming API data
-   *
-   * @param {string} [sDirty='']
-   * @returns {string} sanitised text
-   */
-  const fClean = function (sDirty = '') {
-    if (typeof sDirty === 'number') return sDirty
-    if (!sDirty) return
-
-    const temp = document.createElement('div');
-    temp.innerHTML = sDirty;
-    return temp.innerText
-  };
-
-  /**
    * Parses the JSON returned by a network request.
    * inspired by: https://github.com/github/fetch/issues/203#issuecomment-266034180
    *
@@ -164,97 +149,66 @@
   };
 
   /**
-   * IP address based location API
+   * Gets the user's location from the browser's Geolocation API.
+   * If it's unavailable or the user declines, resolve to null: the Cloudflare
+   * Worker then locates the request by IP address itself (request.cf).
    *
-   * @returns {object} coordinates object
+   * @param {object} _oSettings
+   * @returns {object|null} coordinates object, or null
    */
-  const fIPapi = async function (sIpapiLocationApi, _oSettings) {
-    return await RequestWithRetry(
-      sIpapiLocationApi,
-      {},
-      _oSettings.api_retries,
-      _oSettings.debug
-    ).then(function (pResp) {
-      if (pResp.ok) {
-        return pResp.json
-      } else {
-        throw pResp
-      }
-    })
-  };
-
-  /**
-   * Gets the user location first using locationAPI, or if the user rejects, fall back to IP address lookup.
-   *
-   * @param {string} [section='home']
-   */
-  const fGetLocation = async function (sIpapiLocationApi, _oSettings) {
-    if (navigator.geolocation) {
-      try {
-        if (_oSettings.debug) {
-          console.log('fGetLocation: Checking geolocation API: fGeoLocApi.');
-        }
-        return await fGeoLocApi()
-      } catch (oError) {
-        if (_oSettings.debug) {
-          console.warn(`fGetLocation: failed using fGeoLocApi: ${oError}`);
-          console.warn('Falling back to IP address lookup instead.');
-        }
-      }
-    }
+  const fGetLocation = async function (_oSettings) {
+    if (!navigator.geolocation) return null
     try {
-      return await fIPapi(sIpapiLocationApi, _oSettings)
+      if (_oSettings.debug) {
+        console.log('fGetLocation: Checking geolocation API: fGeoLocApi.');
+      }
+      return await fGeoLocApi()
     } catch (oError) {
       if (_oSettings.debug) {
-        console.warn(`fGetLocation: failed sIpapiLocationApi: ${oError}`);
+        console.warn(`fGetLocation: failed using fGeoLocApi: ${oError.message}`);
+        console.warn('Falling back to the Worker locating us by IP address.');
       }
-      throw oError
+      return null
     }
   };
 
   /**
-   * Assembles the formatted weather API URL & query string
+   * Round a coordinate to 2 decimal places (~1 km), which is plenty for a
+   * forecast and avoids sending the user's precise location anywhere.
    *
-   * @param {string} urlBase
-   * @param {obj} oLoc Response from oLocation API
-   * @returns {string} Assembled url with query (cleaned)
+   * @param {number|string} coord
+   * @returns {string|null}
    */
-  const fAssembleWeatherQuery = function (urlBase, oLoc, _oSettings) {
-    if (!oLoc) return
+  const fRoundCoord = function (coord) {
+    if (coord === null || coord === undefined || coord === '') return null
+    const nCoord = Number(coord);
+    return Number.isFinite(nCoord) ? String(Math.round(nCoord * 100) / 100) : null
+  };
 
-    const sep = urlBase.endsWith('?') || urlBase.endsWith('&') ? '' : '&';
-    const hasCoords =
-      oLoc.latitude !== undefined &&
-      oLoc.latitude !== null &&
-      oLoc.latitude !== '' &&
-      oLoc.longitude !== undefined &&
-      oLoc.longitude !== null &&
-      oLoc.longitude !== '';
+  /**
+   * Assembles the weather API URL & query string.
+   * Without coordinates the Worker falls back to IP based location.
+   *
+   * @param {string} sUrlBase
+   * @param {object|null} oLoc { latitude, longitude }
+   * @param {object} _oSettings
+   * @returns {string} Assembled url with query
+   */
+  const fAssembleWeatherQuery = function (sUrlBase, oLoc, _oSettings) {
+    const oUrl = new URL(sUrlBase);
+    const sLat = fRoundCoord(oLoc?.latitude);
+    const sLon = fRoundCoord(oLoc?.longitude);
 
-    let sApiQuery = `${urlBase}${sep}lat=${oLoc.latitude}&lon=${oLoc.longitude}`;
-
-    if (!hasCoords) {
-      const params = [];
-
-      if ('city' in oLoc && oLoc.city) {
-        params.push(`city=${oLoc.city}`);
-      }
-      const region = oLoc.state || oLoc.region;
-      if (region) {
-        params.push(`state=${region}`);
-      }
-      if ('country_code' in oLoc && oLoc.country_code) {
-        params.push(`country=${oLoc.country_code}`);
-      }
-
-      sApiQuery = `${urlBase}${params.length ? sep + params.join('&') : ''}`;
+    if (sLat !== null && sLon !== null) {
+      oUrl.searchParams.set('lat', sLat);
+      oUrl.searchParams.set('lon', sLon);
     }
 
     if (_oSettings.debug) {
-      console.log('sApiQuery query:', fClean(sApiQuery));
+      console.log('sApiQuery query:', oUrl.toString());
     }
 
-    return fClean(sApiQuery)
+    return oUrl.toString()
   };
 
   /**
@@ -278,45 +232,92 @@
     })
   };
 
+  /**
+   * Sanitise incoming API data
+   *
+   * @param {string} [sDirty='']
+   * @returns {string} sanitised text
+   */
+  const fClean = function (sDirty = '') {
+    if (typeof sDirty === 'number') return sDirty
+    if (!sDirty) return
+
+    const temp = document.createElement('div');
+    temp.innerHTML = sDirty;
+    return temp.innerText
+  };
+
+  /**
+   * Weather icons for WMO weather interpretation codes (WMO 4677), the codes
+   * Open-Meteo returns via our Cloudflare Worker.
+   * [day icon, night icon], from ./svg/icons/weather/svg/
+   *
+   * https://open-meteo.com/en/docs#weather_variable_documentation
+   *
+   * This module has no imports so it can be unit tested in Node.
+   */
   const oWeather = {
-    200: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-    201: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-    202: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-    230: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-    231: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-    232: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-    233: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-    300: ['wi-day-rain', 'wi-night-alt-rain'],
-    301: ['wi-day-rain', 'wi-night-alt-rain'],
-    302: ['wi-day-rain', 'wi-night-alt-rain'],
-    500: ['wi-day-rain', 'wi-night-alt-rain'],
-    501: ['wi-day-rain', 'wi-night-alt-rain'],
-    502: ['wi-day-rain-wind', 'wi-night-alt-rain-wind'],
-    511: ['wi-day-sleet', 'wi-night-alt-sleet'],
-    520: ['wi-day-showers', 'wi-night-alt-showers'],
-    521: ['wi-day-showers', 'wi-night-alt-showers'],
-    522: ['wi-day-rain', 'wi-night-alt-rain'],
-    600: ['wi-day-snow', 'wi-night-alt-snow'],
-    601: ['wi-day-snow', 'wi-night-alt-snow'],
-    602: ['wi-day-snow', 'wi-night-alt-snow'],
-    610: ['wi-day-snow-thunderstorm', 'wi-night-alt-snow-thunderstorm'],
-    611: ['wi-day-snow-wind', 'wi-night-alt-snow-wind'],
-    612: ['wi-day-snow-wind', 'wi-night-alt-snow-wind'],
-    621: ['wi-day-snow', 'wi-night-alt-snow'],
-    622: ['wi-day-snow-thunderstorm', 'wi-night-alt-snow-thunderstorm'],
-    623: ['wi-day-snow', 'wi-night-alt-snow'],
-    700: ['wi-day-fog', 'wi-night-fog'],
-    711: ['wi-day-fog', 'wi-night-fog'],
-    721: ['wi-day-fog', 'wi-night-fog'],
-    731: ['wi-day-fog', 'wi-night-fog'],
-    741: ['wi-day-fog', 'wi-night-fog'],
-    751: ['wi-day-fog', 'wi-night-fog'],
-    800: ['wi-day-sunny', 'wi-night-clear'],
-    801: ['wi-day-cloudy', 'wi-night-alt-cloudy'],
-    802: ['wi-day-cloudy-high', 'wi-night-alt-cloudy-high'],
-    803: ['wi-day-cloudy-high', 'wi-night-partly-cloudy'],
-    804: ['wi-cloudy', 'wi-cloudy'],
-    900: ['wi-rain-mix', 'wi-rain-mix']
+    0: ['wi-day-sunny', 'wi-night-clear'], // Clear sky
+    1: ['wi-day-sunny-overcast', 'wi-night-alt-partly-cloudy'], // Mainly clear
+    2: ['wi-day-cloudy', 'wi-night-alt-cloudy'], // Partly cloudy
+    3: ['wi-cloudy', 'wi-cloudy'], // Overcast
+    45: ['wi-day-fog', 'wi-night-fog'], // Fog
+    48: ['wi-day-fog', 'wi-night-fog'], // Depositing rime fog
+    51: ['wi-day-sprinkle', 'wi-night-alt-sprinkle'], // Light drizzle
+    53: ['wi-day-sprinkle', 'wi-night-alt-sprinkle'], // Moderate drizzle
+    55: ['wi-day-showers', 'wi-night-alt-showers'], // Dense drizzle
+    56: ['wi-day-sleet', 'wi-night-alt-sleet'], // Light freezing drizzle
+    57: ['wi-day-sleet', 'wi-night-alt-sleet'], // Dense freezing drizzle
+    61: ['wi-day-rain', 'wi-night-alt-rain'], // Slight rain
+    63: ['wi-day-rain', 'wi-night-alt-rain'], // Moderate rain
+    65: ['wi-day-rain-wind', 'wi-night-alt-rain-wind'], // Heavy rain
+    66: ['wi-day-rain-mix', 'wi-night-alt-rain-mix'], // Light freezing rain
+    67: ['wi-day-sleet', 'wi-night-alt-sleet'], // Heavy freezing rain
+    71: ['wi-day-snow', 'wi-night-alt-snow'], // Slight snowfall
+    73: ['wi-day-snow', 'wi-night-alt-snow'], // Moderate snowfall
+    75: ['wi-day-snow-wind', 'wi-night-alt-snow-wind'], // Heavy snowfall
+    77: ['wi-day-snow', 'wi-night-alt-snow'], // Snow grains
+    80: ['wi-day-showers', 'wi-night-alt-showers'], // Slight rain showers
+    81: ['wi-day-showers', 'wi-night-alt-showers'], // Moderate rain showers
+    82: ['wi-day-storm-showers', 'wi-night-alt-storm-showers'], // Violent rain showers
+    85: ['wi-day-snow', 'wi-night-alt-snow'], // Slight snow showers
+    86: ['wi-day-snow-wind', 'wi-night-alt-snow-wind'], // Heavy snow showers
+    95: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'], // Thunderstorm
+    96: ['wi-day-hail', 'wi-night-alt-hail'], // Thunderstorm with slight hail
+    99: ['wi-hail', 'wi-hail'] // Thunderstorm with heavy hail
+  };
+
+  // [min, max, [day, night]] fallbacks for codes Open-Meteo does not emit
+  const aWeatherGroups = [
+    [0, 3, ['wi-day-cloudy', 'wi-night-alt-cloudy']],
+    [4, 9, ['wi-day-haze', 'wi-dust']], // Haze, dust or smoke
+    [10, 12, ['wi-day-fog', 'wi-night-fog']], // Mist
+    [13, 19, ['wi-day-lightning', 'wi-night-alt-lightning']], // Lightning or squalls
+    [20, 29, ['wi-day-showers', 'wi-night-alt-showers']], // Recent precipitation
+    [30, 39, ['wi-sandstorm', 'wi-sandstorm']], // Dust, sand or blowing snow
+    [40, 49, ['wi-day-fog', 'wi-night-fog']], // Fog
+    [50, 59, ['wi-day-sprinkle', 'wi-night-alt-sprinkle']], // Drizzle
+    [60, 69, ['wi-day-rain', 'wi-night-alt-rain']], // Rain
+    [70, 79, ['wi-day-snow', 'wi-night-alt-snow']], // Snow
+    [80, 89, ['wi-day-showers', 'wi-night-alt-showers']], // Showers
+    [90, 99, ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm']] // Thunderstorm
+  ];
+
+  /**
+   * [day, night] icon names for a WMO code, falling back to 'wi-na'
+   *
+   * @param {number} iCode
+   * @returns {array}
+   */
+  const fGetWmoIconPair = function (iCode) {
+    if (!Number.isInteger(iCode)) return ['wi-na', 'wi-na']
+    if (Object.prototype.hasOwnProperty.call(oWeather, iCode)) {
+      return oWeather[iCode]
+    }
+    const aGroup = aWeatherGroups.find(function (aEntry) {
+      return iCode >= aEntry[0] && iCode <= aEntry[1]
+    });
+    return aGroup ? aGroup[2] : ['wi-na', 'wi-na']
   };
 
   const oCloudCover = {
@@ -352,8 +353,7 @@
       sPod = 0;
       iCode = parseInt(fClean(oData.weather.code), 10);
     }
-    const aIconPair = oWeather[iCode] || ['wi-na', 'wi-na'];
-    return aIconPair[sPod]
+    return fGetWmoIconPair(iCode)[sPod]
   };
 
   /**
@@ -681,17 +681,18 @@
   };
 
   /**
-   * Possible Weatherbit.io date responses via our Cloudflare Worker:
+   * Date strings in the combined response from our Cloudflare Worker
+   * (normalised from Open-Meteo into the shape Weatherbit.io used to return):
    *
-   * 1) CURRENT.data[0].ob_time: "2021-06-30 18:58" <- the space will throw an error on safari
-   * 2) CURRENT.data[0].datetime: "2021-06-30:19" <- will not convert to valid date object
-   * 3) DAILY.data[x].datetime: "2021-06-30"
-   * 4) DAILY.data[x].valid_date: "2021-06-30"
+   * 1) CURRENT.data[0].ob_time: "2021-06-30 18:58" (UTC) <- the space will throw an error on Safari
+   * 2) CURRENT.data[0].sunrise / sunset: "08:40" (UTC)
+   * 3) DAILY.data[x].datetime: "2021-06-30" (local to the forecast location)
+   * 4) DAILY.data[x].valid_date: "2021-06-30" (as above)
    */
 
   /**
    * A helper to ensure that date strings from API are translated into the correct local time and not UTC
-   * Dates without a time (as we have from the Weather.io API) may be converted to an invalid date by Chrome
+   * Dates without a time (as we have from the API) may be converted to an invalid date by Chrome
    * https://css-tricks.com/everything-you-need-to-know-about-date-in-javascript/
    * API:
    *
@@ -715,7 +716,7 @@
       )
     }
 
-    // return the new date string valid for cases 2, 3, and 4
+    // return the new date string valid for cases 3 and 4
     return sNewDate
   };
 
@@ -856,6 +857,21 @@
   };
 
   /**
+   * Format coordinates for display, e.g. 55.86°N, 4.25°W
+   *
+   * @param {number} nLat
+   * @param {number} nLon
+   * @returns {string}
+   */
+  const fFormatCoords = function (nLat, nLon) {
+    if (typeof nLat !== 'number' || typeof nLon !== 'number') return ''
+    return (
+      `${Math.abs(nLat).toFixed(2)}°${nLat < 0 ? 'S' : 'N'}, ` +
+      `${Math.abs(nLon).toFixed(2)}°${nLon < 0 ? 'W' : 'E'}`
+    )
+  };
+
+  /**
    * Perform string replacement for strings in the HUD component.
    *
    * @param {string} string
@@ -871,6 +887,11 @@
   ) {
     const oCURRENT = _oData.CURRENT.data[0];
     const sWeatherDescription = fClean(oCURRENT.weather?.description) || '';
+    // If the place lookup failed, show the coordinates instead
+    const sLocation =
+      [fClean(oCURRENT.city_name), fClean(oCURRENT.country_code)]
+        .filter(Boolean)
+        .join(', ') || fFormatCoords(oCURRENT.lat, oCURRENT.lon);
 
     if (!string) return ''
     return (
@@ -883,8 +904,7 @@
         )
         .replace('{{weather_description}}', sWeatherDescription.toLowerCase())
         .replace('{{temp}}', fTemp(fClean(oCURRENT.temp), _oSettings))
-        .replace('{{city}}', fClean(oCURRENT.city_name))
-        .replace('{{country}}', fClean(oCURRENT.country_code))
+        .replace('{{location}}', sLocation)
     )
   };
 
@@ -1024,7 +1044,7 @@
           <ul class="unstyled">
             <li aria-hidden="true">{{now}} {{weather_description}}</li>
             <li hidden>{{aria_weather_description}}</li>
-            <li>{{city}}, {{country}}</li>
+            <li>{{location}}</li>
           </ul>
         </header>
         `;
@@ -1666,7 +1686,14 @@
      *
      * fBuildBaseWeatherApiQuery() returns the base url with dev flags only.
      * Location information is assembled in Queries.fAssembleWeatherQuery()
+     *
+     * weatherApi: our Cloudflare Worker (middlemanAPI/), which gathers the
+     * forecast, place name and air quality into one response. When the site is
+     * served locally, use a local `wrangler dev` Worker instead.
      */
+    const bLocalhost = ['localhost', '127.0.0.1'].includes(
+      window.location.hostname
+    );
     const _oDefaults = {
       target: '#app',
       units: 'M',
@@ -1679,8 +1706,9 @@
       stale: 20 * 60000, // minutes to milliseconds, localStorage stale value
       key: 'WEATHERLOC', // localStorage key
       api_retries: 3,
-      locApi: 'https://ipapi.co/json/',
-      weatherApi: 'https://weatherserv.bnjmnrsh.workers.dev/?',
+      weatherApi: bLocalhost
+        ? 'http://localhost:8787/?'
+        : 'https://weatherserv.bnjmnrsh.workers.dev/?',
       fBuildBaseWeatherApiQuery() {
         return this.devFlags
           ? `${this.weatherApi}DEV=${this.devFlags}`
@@ -1705,7 +1733,7 @@
           _oSettings.loc.longitude !== '';
         const loc = hasPresetLoc
           ? _oSettings.loc
-          : await fGetLocation(_oSettings.locApi, _oSettings);
+          : await fGetLocation(_oSettings);
         _oSettings.loc = loc;
         const _oWeather = await fGetWeather(
           loc,
@@ -1743,7 +1771,7 @@
   const settings = {
     units: 'I', // I, M
     debug: false,
-    devFlags: false // true (error screen, malformed json), '5XX_FULL', '5XX_PARTIAL', 'DUMMY', 'NO_KEY', 'OVER_QUOTA', 'API_ERROR'
+    devFlags: false // true (error screen), 'DUMMY', '5XX_PARTIAL', '5XX_FULL', 'RATE_LIMITED', 'NULL_ISLAND'
   };
 
   // Kick off our application
