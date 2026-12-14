@@ -3,8 +3,13 @@ docs
 dist
 build
 coverage
+package-lock.json
+middlemanAPI/dist
+middlemanAPI/worker
+middlemanAPI/package-lock.json
 
-# Ignore vendor assetts
+# Ignore vendor assets
 src/js/vendor
 src/scss/vendor
 src/css/vendor
+src/svg

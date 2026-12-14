@@ -1,12 +1,14 @@
 // Plugins
-import { terser } from 'rollup-plugin-terser'
-import pkg from './package.json'
+import { readFileSync } from 'node:fs'
+import terser from '@rollup/plugin-terser'
+
+const pkg = JSON.parse(readFileSync('./package.json', 'utf8'))
 
 // Configs
 const configs = {
   name: pkg.name,
   files: ['app.js'],
-  formats: ['iife'], //, 'es', 'amd', 'cjs'
+  formats: ['iife'], // 'es', 'amd', 'cjs'
   default: 'iife',
   pathIn: 'src/js',
   pathOut: 'docs/js',
@@ -27,8 +29,8 @@ const createOutput = function (filename, minify) {
       file: `${configs.pathOut}/${filename}${
         format === configs.default ? '' : `.${format}`
       }${minify ? '.min' : ''}.js`,
-      format: format,
-      banner: banner
+      format,
+      banner
     }
     if (format === 'iife') {
       output.name = configs.name ? configs.name : pkg.name
@@ -46,7 +48,7 @@ const createOutput = function (filename, minify) {
 
 /**
  * Create output formats
- * @param  {String} filename The filename
+ * @param  {string} filename The filename
  * @return {Array}           The outputs array
  */
 const createOutputs = function (filename) {
@@ -56,7 +58,7 @@ const createOutputs = function (filename) {
   // If not minifying, return outputs
   if (!configs.minify) return outputs
 
-  // Otherwise, ceate second set of outputs
+  // Otherwise, create second set of outputs
   const outputsMin = createOutput(filename, true)
 
   // Merge and return the two arrays
@@ -67,7 +69,7 @@ const createOutputs = function (filename) {
  * Create export object
  * @return {Array} The export object
  */
-const createExport = function (file) {
+const createExport = function () {
   return configs.files.map(function (file) {
     const filename = file.replace('.js', '')
     return {
