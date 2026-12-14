@@ -1,0 +1,49 @@
+{
+  "CURRENT": {
+    "error": "Forecast unavailable: HTTP 503: Service Unavailable"
+  },
+  "DAILY": {
+    "error": "Forecast unavailable: HTTP 503: Service Unavailable"
+  },
+  "AQ": {
+    "error": "Air quality unavailable: HTTP 503: Service Unavailable"
+  },
+  "META": {
+    "version": "2",
+    "fetched_at": "2026-12-14T03:32:00.000Z",
+    "cache": "MISS",
+    "location": {
+      "lat": 55.86,
+      "lon": -4.25,
+      "source": "query"
+    },
+    "providers": {
+      "forecast": {
+        "name": "Open-Meteo Forecast API",
+        "url": "https://open-meteo.com/",
+        "status": "failed",
+        "licence": "CC BY 4.0",
+        "error": "HTTP 503: Service Unavailable"
+      },
+      "place": {
+        "name": "OpenStreetMap Nominatim",
+        "url": "https://nominatim.openstreetmap.org/",
+        "status": "failed",
+        "licence": "ODbL 1.0",
+        "error": "HTTP 503: Service Unavailable"
+      },
+      "air_quality": {
+        "name": "Open-Meteo Air Quality API",
+        "url": "https://open-meteo.com/en/docs/air-quality-api",
+        "status": "failed",
+        "licence": "CC BY 4.0",
+        "error": "HTTP 503: Service Unavailable"
+      }
+    },
+    "attribution": [
+      "Weather data by Open-Meteo.com (CC BY 4.0)",
+      "Place names © OpenStreetMap contributors (ODbL)"
+    ],
+    "fixture": "5XX_FULL"
+  }
+}

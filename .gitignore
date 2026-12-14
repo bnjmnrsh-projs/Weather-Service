@@ -1,7 +1,9 @@
 #build
 #docs
 #dist
-node_modules/*
+node_modules/
+.wrangler/
+.dev.vars*
 npm-debug.log
 .env
 .DS_Store

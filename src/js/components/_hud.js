@@ -62,7 +62,7 @@ export const fRenderHUD = function (_oData, _oSettings) {
           <ul class="unstyled">
             <li aria-hidden="true">{{now}} {{weather_description}}</li>
             <li hidden>{{aria_weather_description}}</li>
-            <li>{{city}}, {{country}}</li>
+            <li>{{location}}</li>
           </ul>
         </header>
         `

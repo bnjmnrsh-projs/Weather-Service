@@ -1,45 +1,7 @@
 import { fClean } from './_helpers'
+import { fGetWmoIconPair } from './_wmoIcons'
 
-export const oWeather = {
-  200: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-  201: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-  202: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-  230: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-  231: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-  232: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-  233: ['wi-day-thunderstorm', 'wi-night-alt-thunderstorm'],
-  300: ['wi-day-rain', 'wi-night-alt-rain'],
-  301: ['wi-day-rain', 'wi-night-alt-rain'],
-  302: ['wi-day-rain', 'wi-night-alt-rain'],
-  500: ['wi-day-rain', 'wi-night-alt-rain'],
-  501: ['wi-day-rain', 'wi-night-alt-rain'],
-  502: ['wi-day-rain-wind', 'wi-night-alt-rain-wind'],
-  511: ['wi-day-sleet', 'wi-night-alt-sleet'],
-  520: ['wi-day-showers', 'wi-night-alt-showers'],
-  521: ['wi-day-showers', 'wi-night-alt-showers'],
-  522: ['wi-day-rain', 'wi-night-alt-rain'],
-  600: ['wi-day-snow', 'wi-night-alt-snow'],
-  601: ['wi-day-snow', 'wi-night-alt-snow'],
-  602: ['wi-day-snow', 'wi-night-alt-snow'],
-  610: ['wi-day-snow-thunderstorm', 'wi-night-alt-snow-thunderstorm'],
-  611: ['wi-day-snow-wind', 'wi-night-alt-snow-wind'],
-  612: ['wi-day-snow-wind', 'wi-night-alt-snow-wind'],
-  621: ['wi-day-snow', 'wi-night-alt-snow'],
-  622: ['wi-day-snow-thunderstorm', 'wi-night-alt-snow-thunderstorm'],
-  623: ['wi-day-snow', 'wi-night-alt-snow'],
-  700: ['wi-day-fog', 'wi-night-fog'],
-  711: ['wi-day-fog', 'wi-night-fog'],
-  721: ['wi-day-fog', 'wi-night-fog'],
-  731: ['wi-day-fog', 'wi-night-fog'],
-  741: ['wi-day-fog', 'wi-night-fog'],
-  751: ['wi-day-fog', 'wi-night-fog'],
-  800: ['wi-day-sunny', 'wi-night-clear'],
-  801: ['wi-day-cloudy', 'wi-night-alt-cloudy'],
-  802: ['wi-day-cloudy-high', 'wi-night-alt-cloudy-high'],
-  803: ['wi-day-cloudy-high', 'wi-night-partly-cloudy'],
-  804: ['wi-cloudy', 'wi-cloudy'],
-  900: ['wi-rain-mix', 'wi-rain-mix']
-}
+export { oWeather } from './_wmoIcons'
 
 export const oCloudCover = {
   0: ['wi-day-sunny', 'wi-night-clear'],
@@ -74,8 +36,7 @@ export const fGetWeatherIcon = function (oData, iHour) {
     sPod = 0
     iCode = parseInt(fClean(oData.weather.code), 10)
   }
-  const aIconPair = oWeather[iCode] || ['wi-na', 'wi-na']
-  return aIconPair[sPod]
+  return fGetWmoIconPair(iCode)[sPod]
 }
 
 /**

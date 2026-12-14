@@ -1,4 +1,7 @@
-node_modules/*
+node_modules/
+.wrangler/
+.dev.vars*
+fixtures/kv-bulk.json
 build
 npm-debug.log
 .env

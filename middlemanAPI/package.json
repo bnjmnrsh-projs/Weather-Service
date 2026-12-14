@@ -1,11 +1,21 @@
 {
   "name": "weatherserv",
-  "version": "1.0.0",
-  "description": "",
-  "main": "worker.js",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Cloudflare Worker middleman API: gathers several keyless weather and geo providers into one JSON response.",
+  "type": "module",
+  "main": "src/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "wrangler dev --var DEBUG:true",
+    "deploy": "wrangler deploy",
+    "test": "node --test \"test/**/*.test.js\"",
+    "kv:bulk": "node scripts/build-kv-bulk.js",
+    "kv:seed:local": "npm run kv:bulk && wrangler kv bulk put fixtures/kv-bulk.json --binding DUMMYRESPONSE --local",
+    "kv:seed:remote": "npm run kv:bulk && wrangler kv bulk put fixtures/kv-bulk.json --binding DUMMYRESPONSE --remote"
   },
-  "author": "",
-  "license": "ISC"
+  "author": "bnjmnrsh@gmail.com",
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
 }
